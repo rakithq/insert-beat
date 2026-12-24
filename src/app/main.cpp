@@ -41,6 +41,10 @@ int main(int argc, char* argv[]) {
         return 2;
     }
     const bool ok = run(*options);
+    // The two options are for scripts, and a script cannot close a message box.
+    if (!ok && options->frames == 0 && options->screenshot.empty()) {
+        show_last_line();
+    }
     SDL_Quit();
     return ok ? 0 : 1;
 }

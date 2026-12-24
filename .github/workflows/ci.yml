@@ -134,7 +134,10 @@ jobs:
         run: |
           mkdir -p screenshots
           cd build/${{ matrix.preset }}/game
-          xvfb-run -a -s "-screen 0 1280x720x24" ./insert-beat --frames 60
+          xvfb-run -a -s "-screen 0 1280x720x24" ./insert-beat --frames 60 >game.log 2>&1 || status=$?
+          cat game.log
+          # The game also runs with no sound, but here the audio device must open.
+          if [ "${status:-0}" -ne 0 ] || grep -q "no sound" game.log; then exit 1; fi
           xvfb-run -a -s "-screen 0 1280x720x24" ./insert-beat --screenshot "$GITHUB_WORKSPACE/screenshots/title-screen-linux.png"
 
       - name: Upload the screenshot

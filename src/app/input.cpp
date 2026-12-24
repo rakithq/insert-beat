@@ -12,7 +12,7 @@ namespace insert_beat::app {
 namespace {
 
 void send_key(rkui_context* ui, const SDL_KeyboardEvent& event) noexcept {
-    if (event.key == SDLK_RETURN || event.key == SDLK_SPACE) {
+    if (event.key == SDLK_RETURN || event.key == SDLK_KP_ENTER || event.key == SDLK_SPACE) {
         rkui_accept(ui, event.down ? 1 : 0, nullptr);
         return;
     }
@@ -86,6 +86,14 @@ void send_event(rkui_context* ui, const SDL_Event& event, float pixel_density) n
     default:
         break;
     }
+}
+
+void cancel_press(rkui_context* ui) noexcept {
+    // A move of the focus stops the click.
+    rkui_element focus = 0;
+    rkui_get_focus(ui, &focus);
+    rkui_set_focus(ui, 0);
+    rkui_set_focus(ui, focus);
 }
 
 } // namespace insert_beat::app

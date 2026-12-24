@@ -15,6 +15,9 @@ if(UNIX)
     add_test(NAME check_rules_includes
         COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_rules_includes.sh"
             "${PROJECT_SOURCE_DIR}")
+    add_test(NAME check_install_packages
+        COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_install_packages.sh"
+            "${PROJECT_SOURCE_DIR}")
 endif()
 
 if(INSERT_BEAT_BUILD_GAME)

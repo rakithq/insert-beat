@@ -10,6 +10,7 @@
 
 #include <string>
 
+using insert_beat::app::cancel_press;
 using insert_beat::app::send_event;
 using insert_beat::test::TitleScreen;
 
@@ -60,7 +61,7 @@ TEST_CASE("the arrow keys and Tab move the focus") {
 }
 
 TEST_CASE("Enter and Space press the button with the focus") {
-    for (const SDL_Keycode accept : {SDLK_RETURN, SDLK_SPACE}) {
+    for (const SDL_Keycode accept : {SDLK_RETURN, SDLK_KP_ENTER, SDLK_SPACE}) {
         TitleScreen title;
         REQUIRE(title.game != nullptr);
         REQUIRE(title.update());
@@ -74,6 +75,22 @@ TEST_CASE("Enter and Space press the button with the focus") {
         send_event(title.game->ui(), key(accept, false), 1.0F);
         CHECK(title.game->wants_quit());
     }
+}
+
+TEST_CASE("a canceled press does not click, and the next press does") {
+    TitleScreen title;
+    REQUIRE(title.game != nullptr);
+    REQUIRE(title.update());
+    send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
+    send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
+    send_event(title.game->ui(), key(SDLK_RETURN, true), 1.0F);
+    cancel_press(title.game->ui());
+    send_event(title.game->ui(), key(SDLK_RETURN, false), 1.0F);
+    CHECK(!title.game->wants_quit());
+    CHECK(title.focus() == "quit");
+    send_event(title.game->ui(), key(SDLK_RETURN, true), 1.0F);
+    send_event(title.game->ui(), key(SDLK_RETURN, false), 1.0F);
+    CHECK(title.game->wants_quit());
 }
 
 TEST_CASE("the d-pad moves the focus and A presses the button") {

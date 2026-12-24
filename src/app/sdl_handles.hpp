@@ -22,6 +22,15 @@ struct Close {
     void operator()(rkau_sdl3_device* device) const noexcept { rkau_sdl3_device_close(device); }
 };
 
+// The GPU must let go of the window before the window closes.
+struct ReleaseWindow {
+    SDL_GPUDevice* gpu;
+    void operator()(SDL_Window* window) const noexcept {
+        SDL_ReleaseWindowFromGPUDevice(gpu, window);
+    }
+};
+
+using ClaimedWindow = std::unique_ptr<SDL_Window, ReleaseWindow>;
 using Window = std::unique_ptr<SDL_Window, Close>;
 using GpuDevice = std::unique_ptr<SDL_GPUDevice, Close>;
 using Surface = std::unique_ptr<SDL_Surface, Close>;

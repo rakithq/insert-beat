@@ -14,6 +14,12 @@ TEST_CASE("the title screen loads with no warning about its assets") {
     CHECK(title.problems.empty());
 }
 
+TEST_CASE("a game with no assets does not start and tells the cause") {
+    const TitleScreen title(INSERT_BEAT_ASSETS "no-such-folder/");
+    CHECK(title.game == nullptr);
+    CHECK(!title.problems.empty());
+}
+
 TEST_CASE("only Quit ends the game") {
     TitleScreen title;
     REQUIRE(title.game != nullptr);
@@ -94,4 +100,19 @@ TEST_CASE("the screen grows with the height of the window and stays in its middl
     const TitleScreen::Point large = title.middle_of("quit");
     CHECK(std::abs(large.x - 1720.0F) < 1.0F);
     CHECK(std::abs(large.y - (2.0F * small.y)) < 2.0F);
+}
+
+// Half of a screen, and a screen that stands on its side.
+TEST_CASE("the notice does not cover the buttons in a narrow window") {
+    for (const float height : {1080.0F, 1920.0F}) {
+        TitleScreen title;
+        REQUIRE(title.game != nullptr);
+        REQUIRE(title.update(960.0F, height));
+        title.click("play");
+        REQUIRE(title.update(960.0F, height));
+        const rkui_rect quit = title.box_of("quit");
+        CHECK(quit.y + quit.height <= title.box_of("notice").y);
+        title.click("quit");
+        CHECK(title.game->wants_quit());
+    }
 }

@@ -12,4 +12,7 @@ namespace insert_beat::app {
 // number of pixels in one point.
 void send_event(rkui_context* ui, const SDL_Event& event, float pixel_density) noexcept;
 
+// Stops the click of an accept key or button that is down now. The focus stays.
+void cancel_press(rkui_context* ui) noexcept;
+
 } // namespace insert_beat::app

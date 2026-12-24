@@ -61,7 +61,8 @@ SDL3 and downloads nothing.
 The code follows the
 [coding conventions](https://github.com/rakithq/rakit-template/blob/develop/docs/coding-conventions.md)
 of the Rakit libraries, but it is a program, so it uses the full standard
-library.
+library, and a part that cannot start writes the cause to the log and returns
+`false` or an empty pointer.
 
 ## Licence
 

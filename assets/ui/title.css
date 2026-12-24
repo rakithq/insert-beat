@@ -1,4 +1,4 @@
-/* The title screen. All sizes are in rem, and 1rem follows the height of the
+/* The title screen. All sizes are in rem, and 1rem follows the size of the
  * window: the screen looks the same in each size. */
 @font-face { font-family: "Monoton"; src: url(../fonts/Monoton-Regular.ttf); }
 @font-face { font-family: "Chakra Petch"; font-weight: 500;
@@ -12,8 +12,9 @@
   --text: #f4ecff;
 }
 
-/* 1rem is 18 px in a window of 1280 x 720 px. */
-html { font-size: 2.5vh; }
+/* 1rem is 18 px in a window of 1280 x 720 px. The width is the limit in a
+ * narrow window: the name of the game needs 42rem. */
+html { font-size: min(2.5vh, 2.2vw); }
 
 body { margin: 0; height: 100vh; font-family: "Chakra Petch"; font-weight: 500;
        color: var(--text); }

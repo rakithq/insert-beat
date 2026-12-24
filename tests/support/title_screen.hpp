@@ -24,9 +24,9 @@ struct TitleScreen {
     std::vector<std::string> problems;
     std::unique_ptr<Game> game;
 
-    TitleScreen() {
+    explicit TitleScreen(std::string assets_folder = INSERT_BEAT_ASSETS) {
         GameOptions options;
-        options.assets_folder = INSERT_BEAT_ASSETS;
+        options.assets_folder = std::move(assets_folder);
         options.log = [this](std::string_view problem) {
             std::printf("%.*s\n", static_cast<int>(problem.size()), problem.data());
             problems.emplace_back(problem);
@@ -53,12 +53,16 @@ struct TitleScreen {
         float y;
     };
 
-    // The middle of the element, in pixels of the screen.
-    [[nodiscard]] Point middle_of(std::string_view id) const {
+    // The box of the element with its border, in pixels of the screen.
+    [[nodiscard]] rkui_rect box_of(std::string_view id) const {
         rkui_element_layout layout{};
         layout.struct_size = sizeof(layout);
         CHECK(rkui_element_get_layout(game->ui(), find(id), &layout) == RKUI_OK);
-        const rkui_rect& box = layout.border_box;
+        return layout.border_box;
+    }
+
+    [[nodiscard]] Point middle_of(std::string_view id) const {
+        const rkui_rect box = box_of(id);
         return {.x = box.x + (box.width / 2.0F), .y = box.y + (box.height / 2.0F)};
     }
 

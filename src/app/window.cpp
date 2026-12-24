@@ -14,6 +14,7 @@
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_init.h>
+#include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
@@ -31,6 +32,11 @@ bool handle_events(SDL_Window* window, const game::Game& game) {
     bool open = true;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
+        // When the window loses the keyboard, SDL releases each key that is
+        // down. That is no click of the player.
+        if (event.type == SDL_EVENT_KEY_UP && SDL_GetKeyboardFocus() == nullptr) {
+            cancel_press(game.ui());
+        }
         send_event(game.ui(), event, SDL_GetWindowPixelDensity(window));
         if (event.type == SDL_EVENT_QUIT) {
             open = false;
@@ -100,6 +106,7 @@ bool run_window(SDL_GPUDevice* gpu, int frames) {
         !SDL_ClaimWindowForGPUDevice(gpu, window.get())) {
         return fail("cannot open the window");
     }
+    const ClaimedWindow claimed(window.get(), ReleaseWindow{gpu});
     rkui_sdl3_gpu_renderer* made = nullptr;
     if (rkui_sdl3_gpu_renderer_create(gpu, SDL_GetGPUSwapchainTextureFormat(gpu, window.get()),
                                       &made) != RKUI_OK) {
