@@ -35,13 +35,9 @@ bool write_file(const std::string& file, const std::string& text) {
 } // namespace
 
 std::string find_settings_file() {
-    char* const folder = SDL_GetPrefPath("Rakit", "Insert Beat");
-    if (folder == nullptr) {
-        return {};
-    }
-    std::string file = std::string(folder) + "settings.txt";
-    SDL_free(folder);
-    return file;
+    const std::unique_ptr<char, void (*)(void*)> folder(SDL_GetPrefPath("Rakit", "Insert Beat"),
+                                                        SDL_free);
+    return folder == nullptr ? std::string() : std::string(folder.get()) + "settings.txt";
 }
 
 std::optional<game::Settings> load_settings(const std::string& file) {
