@@ -1,0 +1,32 @@
+# The texts of the game in English. Each line is "key = text", and {} is the
+# place of a number.
+
+title.name = INSERT BEAT
+title.play = Play
+title.settings = Settings
+title.quit = Quit
+title.not_ready = This part is not ready yet.
+
+fight.health = Health
+fight.energy = Energy
+fight.block = Block
+fight.cards_left = Cards left
+fight.end_turn = End turn
+fight.next_damage = Next: {} damage
+fight.next_grab = and it takes one of your cards
+fight.held = In the claw:
+fight.hit = -{}
+fight.blocked = Blocked
+fight.won = You win
+fight.lost = You lose
+fight.play_again = Play again
+fight.to_title = Back to the title
+
+enemy.claw_machine = Claw machine
+
+card.quick_jab.name = Quick jab
+card.quick_jab.effect = {} damage
+card.coin_shield.name = Coin shield
+card.coin_shield.effect = Block {}
+card.metronome.name = Metronome
+card.metronome.effect = The next card counts as on the beat

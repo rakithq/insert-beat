@@ -1,6 +1,7 @@
 #include "app/frame.hpp"
 
 #include "app/log.hpp"
+#include "app/options.hpp"
 #include "game/game.hpp"
 #include "rakit_ui.h"
 #include "rakit_ui_sdl3_gpu.h"
@@ -16,23 +17,36 @@
 
 namespace insert_beat::app {
 
+namespace {
+
+// SDL starts its random numbers from the clock.
+Uint64 random_seed() {
+    constexpr Uint32 half = 32;
+    const Uint64 high = SDL_rand_bits();
+    return (high << half) | SDL_rand_bits();
+}
+
+} // namespace
+
 std::unique_ptr<game::Game> create_game(rkui_sdl3_gpu_renderer* renderer, Uint32 sample_rate,
-                                        Uint32 channel_count) {
+                                        Uint32 channel_count, const Options& options) {
     const char* const folder = SDL_GetBasePath();
     if (folder == nullptr) {
         fail("cannot find the folder of the game");
         return nullptr;
     }
-    game::GameOptions options;
-    options.assets_folder = std::string(folder) + "assets/";
-    options.sample_rate = sample_rate;
-    options.channel_count = channel_count;
-    options.log = [](std::string_view problem) { write_log(std::string(problem)); };
-    if (rkui_sdl3_gpu_renderer_get_texture_interface(renderer, &options.textures) != RKUI_OK) {
+    game::GameOptions game_options;
+    game_options.assets_folder = std::string(folder) + "assets/";
+    game_options.sample_rate = sample_rate;
+    game_options.channel_count = channel_count;
+    game_options.start_with_fight = options.fight;
+    game_options.seed = options.seed.value_or(random_seed());
+    game_options.log = [](std::string_view problem) { write_log(std::string(problem)); };
+    if (rkui_sdl3_gpu_renderer_get_texture_interface(renderer, &game_options.textures) != RKUI_OK) {
         fail("cannot get the textures of the renderer");
         return nullptr;
     }
-    return game::Game::create(std::move(options));
+    return game::Game::create(std::move(game_options));
 }
 
 bool draw(const game::Game& game, rkui_sdl3_gpu_renderer* renderer, SDL_GPUCommandBuffer* commands,

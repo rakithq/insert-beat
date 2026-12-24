@@ -1,0 +1,30 @@
+/* What all screens have in common. All sizes are in rem. Each screen sets the
+ * size of 1rem from the size of the window, so it looks the same in each
+ * size. */
+@font-face { font-family: "Monoton"; src: url(../fonts/Monoton-Regular.ttf); }
+@font-face { font-family: "Chakra Petch"; font-weight: 500;
+             src: url(../fonts/ChakraPetch-Medium.ttf); }
+@font-face { font-family: "Chakra Petch"; font-weight: bold;
+             src: url(../fonts/ChakraPetch-Bold.ttf); }
+
+:root {
+  --pink: #ff4fa3;
+  --turquoise: #2ff3e0;
+  --yellow: #ffd23f;
+  --text: #f4ecff;
+}
+
+body { margin: 0; height: 100vh; font-family: "Chakra Petch"; font-weight: 500;
+       color: var(--text); }
+
+.wall { position: absolute; left: 0; right: 0; top: 0;
+        background: linear-gradient(#1a0d3d, #3d1259); }
+.floor { position: absolute; left: 0; right: 0; bottom: 0;
+         background: linear-gradient(#251048, #0d0720); }
+
+button { padding: 0.7rem 1rem; font-size: 1.3rem; font-weight: bold; text-align: center;
+         color: var(--text); background-color: #3a0f45; border: 0.12rem solid var(--pink);
+         border-radius: 0.65rem; box-shadow: 0 0 0.8rem #ff2e8877; -rk-sound-press: "ui_press"; }
+button:hover { background-color: #5a1768; }
+button:focus { border-color: var(--turquoise); box-shadow: 0 0 1.2rem #2ff3e0aa; }
+button:active { background-color: #7a1f8a; }

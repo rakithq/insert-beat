@@ -1,6 +1,6 @@
 #include "app/input.hpp"
 #include "rakit_test.hpp"
-#include "title_screen.hpp"
+#include "test_game.hpp"
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
@@ -9,10 +9,11 @@
 #include <SDL3/SDL_stdinc.h>
 
 #include <string>
+#include <string_view>
 
 using insert_beat::app::cancel_press;
 using insert_beat::app::send_event;
-using insert_beat::test::TitleScreen;
+using insert_beat::test::TestGame;
 
 namespace {
 
@@ -46,7 +47,7 @@ SDL_Event mouse_button(Uint8 button, bool down, float x, float y) {
 } // namespace
 
 TEST_CASE("the arrow keys and Tab move the focus") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
@@ -62,7 +63,7 @@ TEST_CASE("the arrow keys and Tab move the focus") {
 
 TEST_CASE("Enter and Space press the button with the focus") {
     for (const SDL_Keycode accept : {SDLK_RETURN, SDLK_KP_ENTER, SDLK_SPACE}) {
-        TitleScreen title;
+        TestGame title;
         REQUIRE(title.game != nullptr);
         REQUIRE(title.update());
         send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
@@ -78,7 +79,7 @@ TEST_CASE("Enter and Space press the button with the focus") {
 }
 
 TEST_CASE("a canceled press does not click, and the next press does") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
@@ -94,7 +95,7 @@ TEST_CASE("a canceled press does not click, and the next press does") {
 }
 
 TEST_CASE("the d-pad moves the focus and A presses the button") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     for (int presses = 0; presses < 2; ++presses) {
@@ -111,9 +112,145 @@ TEST_CASE("the d-pad moves the focus and A presses the button") {
     CHECK(title.game->wants_quit());
 }
 
+namespace {
+
+void press(const TestGame& game, SDL_Event down, SDL_Event up) {
+    send_event(game.game->ui(), down, 1.0F);
+    REQUIRE(game.update());
+    send_event(game.game->ui(), up, 1.0F);
+    REQUIRE(game.update());
+}
+
+void press_key(const TestGame& game, SDL_Keycode code) {
+    press(game, key(code, true), key(code, false));
+}
+
+void press_button(const TestGame& game, SDL_GamepadButton button) {
+    press(game, gamepad_button(button, true), gamepad_button(button, false));
+}
+
+} // namespace
+
+TEST_CASE("the keyboard chooses, puts down and plays a card") {
+    TestGame game({.seed = 7, .start_with_fight = true});
+    REQUIRE(game.game != nullptr);
+    REQUIRE(game.update());
+    press_key(game, SDLK_RIGHT);
+    press_key(game, SDLK_RIGHT);
+    CHECK(game.focus() == "card-2");
+    press_key(game, SDLK_LEFT);
+    CHECK(game.focus() == "card-1");
+    press_key(game, SDLK_RETURN);
+    CHECK(game.count(".chosen #card-1") == 1);
+    press_key(game, SDLK_ESCAPE);
+    CHECK(game.count(".chosen") == 0);
+    press_key(game, SDLK_SPACE);
+    CHECK(game.count(".card") == 5);
+    press_key(game, SDLK_SPACE);
+    CHECK(game.count(".card") == 4);
+    CHECK(game.text_of("enemy-health") == "44 / 50");
+}
+
+TEST_CASE("the gamepad chooses, puts down and plays a card") {
+    TestGame game({.seed = 7, .start_with_fight = true});
+    REQUIRE(game.game != nullptr);
+    REQUIRE(game.update());
+    press_button(game, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    press_button(game, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    CHECK(game.focus() == "card-2");
+    press_button(game, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    CHECK(game.focus() == "card-1");
+    press_button(game, SDL_GAMEPAD_BUTTON_SOUTH);
+    CHECK(game.count(".chosen #card-1") == 1);
+    press_button(game, SDL_GAMEPAD_BUTTON_EAST);
+    CHECK(game.count(".chosen") == 0);
+    press_button(game, SDL_GAMEPAD_BUTTON_SOUTH);
+    press_button(game, SDL_GAMEPAD_BUTTON_SOUTH);
+    CHECK(game.count(".card") == 4);
+    CHECK(game.text_of("enemy-health") == "44 / 50");
+}
+
+namespace {
+
+// In the text of a fight, < and > move to another card, and * chooses, plays or
+// ends the turn.
+void press_on_keyboard(const TestGame& game, char step) {
+    if (step == '*') {
+        press_key(game, SDLK_RETURN);
+    } else {
+        press_key(game, step == '<' ? SDLK_LEFT : SDLK_RIGHT);
+    }
+}
+
+void press_on_gamepad(const TestGame& game, char step) {
+    if (step == '*') {
+        press_button(game, SDL_GAMEPAD_BUTTON_SOUTH);
+    } else {
+        press_button(game,
+                     step == '<' ? SDL_GAMEPAD_BUTTON_DPAD_LEFT : SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    }
+}
+
+// Starts at Play, wins the fight of seed 7, and starts a new fight at Play again.
+void win_a_fight(void (*press_step)(const TestGame& game, char step)) {
+    const TestGame game({.seed = 7});
+    REQUIRE(game.game != nullptr);
+    REQUIRE(game.update());
+    press_step(game, '*');
+    for (const std::string_view turn :
+         {">>*******", ">**<**>*****", "*********", "*******", "**>>*****", ">>>****"}) {
+        CHECK(game.count(".light.on") == 3);
+        for (const char step : turn) {
+            press_step(game, step);
+        }
+        // More than all steps of the enemy.
+        for (int frame = 0; frame < 150; ++frame) {
+            REQUIRE(game.update());
+        }
+    }
+    CHECK(game.text_of("won") == "You win");
+    CHECK(game.text_of("player-health") == "46 / 50");
+    press_step(game, '*');
+    CHECK(game.text_of("enemy-health") == "50 / 50");
+    CHECK(game.problems.empty());
+}
+
+} // namespace
+
+TEST_CASE("a player with only a keyboard wins a whole fight and plays again") {
+    win_a_fight(press_on_keyboard);
+}
+
+TEST_CASE("a player with only a gamepad wins a whole fight and plays again") {
+    win_a_fight(press_on_gamepad);
+}
+
+TEST_CASE("the d-pad goes down to End turn and up to a card") {
+    const TestGame game({.seed = 7, .start_with_fight = true});
+    REQUIRE(game.game != nullptr);
+    REQUIRE(game.update());
+    press_button(game, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    CHECK(game.focus() == "end-turn");
+    press_button(game, SDL_GAMEPAD_BUTTON_DPAD_UP);
+    CHECK(game.focus() == "card-0");
+}
+
+// The keyboard repeats a key that is held. Choose and play need two presses.
+TEST_CASE("a held key counts as one press") {
+    TestGame game({.seed = 7, .start_with_fight = true});
+    REQUIRE(game.game != nullptr);
+    REQUIRE(game.update());
+    for (int repeats = 0; repeats < 5; ++repeats) {
+        send_event(game.game->ui(), key(SDLK_RETURN, true), 1.0F);
+        REQUIRE(game.update());
+    }
+    CHECK(game.count(".chosen") == 1);
+    CHECK(game.count(".card") == 5);
+}
+
 // A screen with 2 pixels in a point: the button is at half its pixels.
 TEST_CASE("the left mouse button clicks at its place in pixels") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     const auto [x, y] = title.middle_of("quit");
@@ -126,21 +263,21 @@ TEST_CASE("the left mouse button clicks at its place in pixels") {
 }
 
 TEST_CASE("the button under the mouse shows it, until the mouse leaves the window") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     const auto [x, y] = title.middle_of("settings");
-    const std::string normal = title.background_of("settings");
+    const std::string normal = title.style_of("settings", "background-color");
     SDL_Event event{};
     event.type = SDL_EVENT_MOUSE_MOTION;
     event.motion.x = x / 2.0F;
     event.motion.y = y / 2.0F;
     send_event(title.game->ui(), event, 2.0F);
     REQUIRE(title.update());
-    CHECK(title.background_of("settings") != normal);
+    CHECK(title.style_of("settings", "background-color") != normal);
     event = SDL_Event{};
     event.type = SDL_EVENT_WINDOW_MOUSE_LEAVE;
     send_event(title.game->ui(), event, 2.0F);
     REQUIRE(title.update());
-    CHECK(title.background_of("settings") == normal);
+    CHECK(title.style_of("settings", "background-color") == normal);
 }

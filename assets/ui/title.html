@@ -3,19 +3,20 @@
 <head>
   <meta charset="utf-8">
   <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
   <link rel="stylesheet" href="title.css">
 </head>
 <body>
   <div class="wall"></div>
   <div class="floor"></div>
   <div class="screen" data-model="title">
-    <h1>INSERT BEAT</h1>
+    <h1 data-l10n="title.name"></h1>
     <div class="menu">
-      <button id="play" data-on-click="show_not_ready()">Play</button>
-      <button id="settings" data-on-click="show_not_ready()">Settings</button>
-      <button id="quit" data-on-click="quit()">Quit</button>
+      <button id="play" data-l10n="title.play" data-on-click="play()"></button>
+      <button id="settings" data-l10n="title.settings" data-on-click="show_not_ready()"></button>
+      <button id="quit" data-l10n="title.quit" data-on-click="quit()"></button>
     </div>
-    <p id="notice" data-if="not_ready">This part is not ready yet.</p>
+    <p id="notice" data-if="not_ready" data-l10n="title.not_ready"></p>
   </div>
 </body>
 </html>

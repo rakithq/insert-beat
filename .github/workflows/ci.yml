@@ -139,12 +139,13 @@ jobs:
           # The game also runs with no sound, but here the audio device must open.
           if [ "${status:-0}" -ne 0 ] || grep -q "no sound" game.log; then exit 1; fi
           xvfb-run -a -s "-screen 0 1280x720x24" ./insert-beat --screenshot "$GITHUB_WORKSPACE/screenshots/title-screen-linux.png"
+          xvfb-run -a -s "-screen 0 1280x720x24" ./insert-beat --fight --seed 7 --screenshot "$GITHUB_WORKSPACE/screenshots/fight-linux.png"
 
-      - name: Upload the screenshot
+      - name: Upload the screenshots
         if: matrix.run-game
         uses: actions/upload-artifact@v7
         with:
-          name: title-screen-linux
+          name: screenshots-linux
           path: screenshots/
           retention-days: 30
           if-no-files-found: error

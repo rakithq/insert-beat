@@ -9,8 +9,11 @@ interactive music) together in a real game.
 
 ![The title screen: a pink neon sign with the name of the game, and the buttons Play, Settings and Quit](docs/images/title-screen.png)
 
-> **Status: in work.** The game has a title screen. The first fight is next. See
+> **Status: in work.** You can play one full fight against the claw machine. The
+> beat has no effect yet, and there is no music. See
 > [the game design](docs/specs/game-design.md) for the plan.
+
+![The first fight: a claw machine with angry eyes, the health of both sides, the next action of the machine and a hand of five cards](docs/images/fight.png)
 
 ## Build and play
 
@@ -36,14 +39,23 @@ cmake --workflow --preset release
 build/release/game/insert-beat
 ```
 
-| Input | Choose | Press |
-| --- | --- | --- |
-| Mouse | Move | Left button |
-| Keyboard | Up and down arrow, or Tab | Enter or Space |
-| Gamepad | D-pad up and down | A (the lower button) |
+| Input | Move | Press | Put a card down |
+| --- | --- | --- | --- |
+| Mouse | Move | Left button | |
+| Keyboard | Arrows, or Tab | Enter or Space | Escape |
+| Gamepad | D-pad | A (the lower button) | B (the right button) |
 
-`insert-beat --screenshot title.png` saves a picture of the title screen with no
-window. `insert-beat --frames 60` stops after 60 frames.
+In a fight, the first press on a card chooses it, and the second press plays it.
+"End turn" needs one press.
+
+These options are for tests and pictures:
+
+| Option | What it does |
+| --- | --- |
+| `--fight` | Starts with the fight, not with the title screen |
+| `--seed 7` | Gives the first fight this seed, so its cards always come in the same order |
+| `--screenshot fight.png` | Saves a picture of the first screen, with no window |
+| `--frames 60` | Stops after 60 frames |
 
 ## The code
 
@@ -52,7 +64,7 @@ window. `insert-beat --frames 60` stops after 60 frames.
 | [src/rules](src/rules) | The rules of the fight. They use only the C++ standard library. `scripts/check-rules-includes.sh` checks this. |
 | [src/game](src/game) | The screens and the sounds, with no window and no audio device |
 | [src/app](src/app) | The program: window, input, GPU and audio device |
-| [assets](assets) | HTML, CSS, fonts and sounds |
+| [assets](assets) | HTML, CSS, fonts and sounds, and all texts of the game in [text/en.txt](assets/text/en.txt) |
 | [tests](tests) | The tests, which use the real screens and sounds |
 
 `cmake --workflow --preset rules` builds and tests only the rules. It needs no

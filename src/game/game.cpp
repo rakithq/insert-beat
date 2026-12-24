@@ -1,5 +1,8 @@
 #include "game/game.hpp"
 
+#include "game/fight_screen.hpp"
+#include "game/screen.hpp"
+#include "game/title_screen.hpp"
 #include "rakit_audio.h"
 #include "rakit_audio_desktop.h"
 #include "rakit_ui.h"
@@ -10,9 +13,12 @@
 #include <functional>
 #include <memory>
 #include <new>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace insert_beat::game {
 
@@ -44,10 +50,9 @@ template <class Diagnostic> void report(void* user_data, const Diagnostic* diagn
 
 std::unique_ptr<Game> Game::create(GameOptions options) {
     std::unique_ptr<Game> game(new Game(std::move(options)));
-    if (!game->create_audio() || !game->create_ui()) {
-        return nullptr;
-    }
-    return game;
+    const bool ok = game->create_audio() && game->create_ui() &&
+                    (game->options_.start_with_fight ? game->open_fight() : game->open_title());
+    return ok ? std::move(game) : nullptr;
 }
 
 bool Game::create_audio() {
@@ -81,6 +86,18 @@ bool Game::create_audio() {
     return true;
 }
 
+bool Game::load_texts(const rkui_file_interface& files) {
+    const std::string path = options_.assets_folder + "text/en.txt";
+    const void* data = nullptr;
+    std::size_t size = 0;
+    if (files.load(files.user_data, path.data(), path.size(), &data, &size) != RKUI_OK) {
+        return fail("cannot load the language file");
+    }
+    texts_ = Texts(std::string_view(static_cast<const char*>(data), size), options_.log);
+    files.release(files.user_data, data, size);
+    return true;
+}
+
 bool Game::create_ui() {
     rkui_context_desc desc{};
     desc.struct_size = sizeof(desc);
@@ -90,53 +107,55 @@ bool Game::create_ui() {
     desc.diagnostics.user_data = &options_.log;
     desc.diagnostics.report = report;
     desc.textures = options_.textures;
+    // A card that is dark or on its way to the claw fades as one picture.
+    constexpr std::size_t group_memory = std::size_t{64} * 1024 * 1024;
+    desc.group_memory_limit = group_memory;
     desc.sounds.user_data = this;
     desc.sounds.play = on_sound;
+    desc.localization.user_data = this;
+    desc.localization.lookup = on_look_up_text;
+    if (rkui_desktop_get_file_interface(&desc.files) != RKUI_OK) {
+        return fail("cannot make the UI files interface");
+    }
+    if (!load_texts(desc.files)) {
+        return false;
+    }
     rkui_context* context = nullptr;
-    if (rkui_desktop_get_file_interface(&desc.files) != RKUI_OK ||
-        rkui_context_create(&desc, &context) != RKUI_OK) {
+    if (rkui_context_create(&desc, &context) != RKUI_OK) {
         return fail("cannot make the UI context");
     }
     ui_.reset(context);
-
-    if (!register_function("quit", on_quit) ||
-        !register_function("show_not_ready", on_show_not_ready)) {
+    constexpr std::string_view text = "text";
+    if (rkui_register_function(context, text.data(), text.size(), on_text, this) != RKUI_OK) {
         return fail("cannot register the functions of the UI");
-    }
-
-    constexpr std::string_view model_name = "title";
-    constexpr std::string_view value_name = "not_ready";
-    rkui_model model = 0;
-    rkui_binding binding{};
-    binding.struct_size = sizeof(binding);
-    binding.type = RKUI_BINDING_BOOLEAN;
-    binding.data = &not_ready_;
-    if (rkui_model_create(context, model_name.data(), model_name.size(), &model) != RKUI_OK ||
-        rkui_model_bind(context, model, value_name.data(), value_name.size(), &binding) !=
-            RKUI_OK) {
-        return fail("cannot make the data model of the title screen");
-    }
-
-    const std::string path = options_.assets_folder + "ui/title.html";
-    if (rkui_document_load(context, path.data(), path.size(), &title_) != RKUI_OK) {
-        return fail("cannot load the title screen");
-    }
-
-    // The keyboard and the gamepad start at the first button. A button can get
-    // the focus only after an update gave it a box.
-    constexpr std::string_view first = "play";
-    rkui_element button = 0;
-    if (rkui_update(context, 0.0F) != RKUI_OK ||
-        rkui_document_find_element_by_id(context, title_, first.data(), first.size(), &button) !=
-            RKUI_OK ||
-        rkui_set_focus(context, button) != RKUI_OK) {
-        return fail("cannot set the focus of the title screen");
     }
     return true;
 }
 
-bool Game::register_function(std::string_view name, rkui_function function) {
-    return rkui_register_function(ui(), name.data(), name.size(), function, this) == RKUI_OK;
+// Two screens can have the same names in the UI, so the old screen goes first.
+bool Game::open_title() {
+    screen_.reset();
+    screen_ = TitleScreen::create(ui(), options_.assets_folder);
+    return screen_ != nullptr || fail("cannot load the title screen");
+}
+
+bool Game::open_fight() {
+    screen_.reset();
+    screen_ = FightScreen::create(ui(), options_.assets_folder, options_.seed++);
+    return screen_ != nullptr || fail("cannot load the fight");
+}
+
+bool Game::change_screen() {
+    switch (screen_->choice()) {
+    case Choice::none:
+    case Choice::quit:
+        return true;
+    case Choice::fight:
+        return open_fight();
+    case Choice::title:
+        return open_title();
+    }
+    return true;
 }
 
 // A sound name in a style sheet is the name of a sound event.
@@ -155,20 +174,51 @@ void Game::on_sound(void* user_data, const rkui_sound* sound) {
     }
 }
 
-void Game::on_quit(void* user_data, const rkui_call* /*call*/) {
-    static_cast<Game*>(user_data)->wants_quit_ = true;
+// The game has one language, so it does not read the language of the UI.
+rkui_result Game::on_look_up_text(void* user_data, const char* key, std::size_t key_length,
+                                  const char* /*language*/, std::size_t /*language_length*/,
+                                  const char** out_text, std::size_t* out_text_length) {
+    const auto& game = *static_cast<const Game*>(user_data);
+    const std::optional<std::string_view> text = game.texts_.find({key, key_length});
+    if (!text) {
+        return RKUI_ERROR_INVALID_ARGUMENT;
+    }
+    *out_text = text->data();
+    *out_text_length = text->size();
+    return RKUI_OK;
 }
 
-void Game::on_show_not_ready(void* user_data, const rkui_call* /*call*/) {
-    static_cast<Game*>(user_data)->not_ready_ = true;
+// text(part, part, ..., number, ...) in the HTML: the parts together are the key
+// of the text, and the numbers go to its {} marks.
+void Game::on_text(void* user_data, const rkui_call* call) {
+    auto& game = *static_cast<Game*>(user_data);
+    std::string key;
+    std::vector<int> numbers;
+    for (const rkui_value& value : std::span(call->arguments, call->argument_count)) {
+        if (value.type == RKUI_VALUE_STRING) {
+            key.append(value.string, value.string_length);
+        } else if (value.type == RKUI_VALUE_NUMBER) {
+            numbers.push_back(static_cast<int>(value.number));
+        }
+    }
+    if (!game.texts_.find(key) && game.missing_texts_.insert(key).second) {
+        game.options_.log(std::format("the language file has no text for {}", key));
+    }
+    game.text_result_ = game.texts_.fill(key, numbers);
+    call->result->type = RKUI_VALUE_STRING;
+    call->result->string = game.text_result_.data();
+    call->result->string_length = game.text_result_.size();
 }
 
 bool Game::update(float width, float height, float delta_time) {
+    if (screen_ == nullptr || !change_screen()) {
+        return false;
+    }
     rkui_viewport viewport{};
     viewport.struct_size = sizeof(viewport);
     viewport.width = width;
     viewport.height = height;
-    if (rkui_set_viewport(ui(), &viewport) != RKUI_OK || rkui_update(ui(), delta_time) != RKUI_OK) {
+    if (rkui_set_viewport(ui(), &viewport) != RKUI_OK || !screen_->update(delta_time)) {
         return fail("cannot update the UI");
     }
     if (rkau_context_update(audio(), delta_time) != RKAU_OK) {

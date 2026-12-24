@@ -55,7 +55,7 @@ Each enemy has one clear trick and repeats its actions in a fixed order.
 
 | Enemy | Health | Actions in order | Trick |
 | --- | --- | --- | --- |
-| Claw machine | 50 | 7 damage; 5 damage and a grab; 9 damage | The grab takes one card from your next hand. You get it back one turn later. |
+| Claw machine | 50 | 7 damage; 5 damage and a grab; 9 damage | The grab takes one random card from your next hand, also when you block all the damage. You get it back one turn later, as an extra card. |
 | Dance machine | 70 | 10 damage; block 8; 6 damage, 2 times | It lights two of four arrows. Only those two beats of the bar give the bonus in this turn. |
 | The oldest machine | 100 | 10 damage; 5 damage, 2 times; block 10; 15 damage | At half health it wakes up. The music changes to its second part, and each hit does 3 more damage. |
 

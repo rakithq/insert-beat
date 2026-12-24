@@ -2,7 +2,7 @@
 
 | Files | Author | Licence |
 | --- | --- | --- |
-| `ui/*.html`, `ui/*.css`, `audio/events.toml` | The Rakit Authors | [CC0 1.0](CC0-1.0.txt) |
+| `ui/*.html`, `ui/*.css`, `text/*.txt`, `audio/events.toml` | The Rakit Authors | [CC0 1.0](CC0-1.0.txt) |
 | `fonts/ChakraPetch-*.ttf` | The Chakra Petch Project Authors | [SIL Open Font License 1.1](fonts/ChakraPetch-OFL.txt) |
 | `fonts/Monoton-Regular.ttf` | Vernon Adams | [SIL Open Font License 1.1](fonts/Monoton-OFL.txt) |
 

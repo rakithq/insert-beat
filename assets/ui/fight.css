@@ -1,0 +1,170 @@
+/* The fight against the claw machine. */
+
+/* 1rem is 20 px in a window of 1280 x 720 px. The stage has the size of that
+ * window, and it stays in the middle of a wider or a higher one. */
+html { font-size: min(2.7778vh, 1.5625vw); }
+.stage { position: absolute; left: calc(50% - 32rem); top: calc(50% - 18rem); width: 64rem;
+         height: 36rem; }
+
+/* The line between the wall and the floor is at 21.5rem of the stage. */
+.wall { bottom: calc(50% - 3.5rem); }
+.floor { top: calc(50% + 3.5rem); border-top: 0.15rem solid var(--pink);
+         box-shadow: 0 0 1.2rem var(--pink); }
+
+p { margin: 0; }
+.line { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+.bar { height: 0.8rem; margin: 0.3rem 0 0.7rem; border-radius: 0.4rem; background-color: #0d0720;
+       border: 0.08rem solid #7a4fa8; overflow: hidden; }
+.fill { height: 100%; background: linear-gradient(90deg, var(--pink), #ff9f43);
+        transition: width 0.3s; }
+
+/* The machine. */
+.enemy-name { position: absolute; left: 20rem; top: 0.7rem; width: 24rem; text-align: center;
+              font-size: 1.4rem; font-weight: bold; text-shadow: 0 0 0.6rem #ff2e88; }
+.machine { position: absolute; left: 25.6rem; top: 3rem; width: 12.8rem; height: 18.6rem;
+           box-sizing: border-box; background-color: #2a1048; border: 0.25rem solid var(--pink);
+           border-radius: 1rem;
+           box-shadow: 0 0 1.6rem #ff2e88aa, inset 0 0 1.2rem #ff2e8855;
+           transition: transform 0.12s; }
+.machine.hits { transform: translateY(1rem) scale(1.05); }
+.panel { position: absolute; left: 0.6rem; right: 0.6rem; top: 0.6rem; height: 3.4rem;
+         background-color: var(--yellow); border-radius: 0.6rem; overflow: hidden; }
+.eye { position: absolute; top: 1.1rem; width: 2.2rem; height: 1.3rem; background-color: #1a0d3d;
+       border-radius: 0.2rem 0.2rem 1.1rem 1.1rem; }
+.eye.left { left: 2.2rem; transform: rotate(14deg); }
+.eye.right { right: 2.2rem; transform: rotate(-14deg); }
+.glass { position: absolute; left: 0.6rem; right: 0.6rem; top: 4.6rem; height: 8.4rem;
+         background-color: #0e3a52; border: 0.18rem solid var(--turquoise); border-radius: 0.5rem;
+         box-shadow: inset 0 0 1.2rem #2ff3e066; overflow: hidden; }
+.toy { position: absolute; width: 2.2rem; height: 2.2rem; border-radius: 50%; }
+.toy.one { left: 0.3rem; bottom: -0.3rem; background-color: var(--pink); }
+.toy.two { left: 2.2rem; bottom: -0.6rem; background-color: var(--yellow); }
+.toy.three { left: 4.2rem; bottom: -0.2rem; background-color: #9b5de5; }
+.toy.four { left: 6.3rem; bottom: -0.5rem; background-color: #ff9f43; }
+.toy.five { left: 8.3rem; bottom: -0.3rem; background-color: var(--turquoise); }
+.claw { position: absolute; left: 3.37rem; top: -3.4rem; width: 4rem; height: 7rem;
+        transition: transform 0.3s; }
+.claw.down { transform: translateY(2rem); }
+.rope { position: absolute; left: 1.85rem; top: 0; width: 0.3rem; height: 4.6rem;
+        background-color: #f4ecff; }
+.hub { position: absolute; left: 1.1rem; top: 4.4rem; width: 1.8rem; height: 0.7rem;
+       background-color: #f4ecff; border-radius: 0.3rem; }
+.finger { position: absolute; top: 4.9rem; width: 0.35rem; height: 1.7rem;
+          background-color: #f4ecff; border-radius: 0.2rem; }
+.finger.left { left: 0.85rem; transform: rotate(24deg); }
+.finger.right { right: 0.85rem; transform: rotate(-24deg); }
+.small-card { position: absolute; left: 1.35rem; top: 5.2rem; width: 1.3rem; height: 1.75rem;
+              background-color: #1c0f3f; border: 0.14rem solid var(--kind); border-radius: 0.2rem; }
+.controls { position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; height: 3.2rem;
+            background-color: #4a1a6b; border-radius: 0.5rem; }
+.stick { position: absolute; left: 2.35rem; top: 1rem; width: 0.4rem; height: 1.8rem;
+         background-color: #c9b8e0; }
+.knob { position: absolute; left: 1.85rem; top: 0.3rem; width: 1.4rem; height: 1.4rem;
+        background-color: #ff3b4e; border-radius: 50%; }
+.slit { position: absolute; right: 1.6rem; top: 1.4rem; width: 2.6rem; height: 0.7rem;
+        background-color: #0d0720; border: 0.1rem solid var(--yellow); border-radius: 0.2rem; }
+
+.enemy-info { position: absolute; left: 40.6rem; top: 5rem; width: 14rem; }
+.next { padding: 0.6rem 0.8rem; border: 0.15rem solid var(--yellow); border-radius: 0.6rem;
+        background-color: #1c0f3f; font-size: 1.2rem; font-weight: bold; color: var(--yellow); }
+.next.now { background-color: #6b4a00; }
+.next .more { font-size: 0.85rem; font-weight: 500; color: var(--text); }
+.held { margin-top: 0.7rem; }
+
+/* The player. */
+.player-info { position: absolute; left: 1.5rem; top: 24.6rem; width: 9rem; }
+.player-info .line { margin-bottom: 0.4rem; }
+.lights { display: flex; gap: 0.4rem; }
+.light { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 0.12rem solid #2ff3e088;
+         background-color: #0d2a3a; }
+.light.on { background-color: var(--turquoise); box-shadow: 0 0 0.7rem var(--turquoise); }
+.block { min-width: 1.6rem; padding: 0.05rem 0.4rem; text-align: center; border-radius: 0.3rem;
+         border: 0.12rem solid #2ff3e044; }
+.block.on { border-color: var(--turquoise); color: var(--turquoise); }
+
+.turn { position: absolute; right: 1.5rem; bottom: 1.6rem; width: 9rem; }
+#end-turn { width: 100%; margin-top: 0.7rem; font-size: 1.15rem; padding: 0.8rem 0.5rem; }
+#end-turn:disabled { opacity: 0.4; }
+
+/* The numbers of the hits. FightScreen takes a number away after the same
+ * time. */
+.numbers { position: absolute; }
+.numbers.at-enemy { left: 34rem; top: 9rem; }
+.numbers.at-player { left: 4rem; top: -3.4rem; }
+.number { position: absolute; left: 0; top: 0; }
+.number p { font-size: 2.6rem; font-weight: bold; color: #fff3b0; white-space: nowrap;
+            text-shadow: 0 0 0.5rem #ff2e88, 0 0 0.2rem #000000; animation: number 0.9s forwards; }
+.number p.blocked { font-size: 1.6rem; color: var(--turquoise); }
+@keyframes number {
+  from { transform: scale(0.6); }
+  20% { transform: scale(1.1); opacity: 1; }
+  60% { opacity: 1; }
+  to { transform: translateY(-2.5rem); opacity: 0; }
+}
+
+/* The hand. */
+.attack { --kind: var(--pink); }
+.defence { --kind: var(--turquoise); }
+.rhythm { --kind: var(--yellow); }
+
+.hand { position: absolute; left: 11.5rem; right: 11.5rem; top: 23.8rem; display: flex;
+        justify-content: center; gap: 0.2rem; }
+/* 6 cards are narrower, so that no card hides the text of another one. */
+.hand.full .card { width: 6.6rem; }
+.hand.full .effect { left: 0.2rem; right: 0.2rem; font-size: 0.85rem; }
+.place { transition: transform 0.12s; }
+.place.taken { animation: taken 0.8s forwards; }
+@keyframes taken {
+  40% { transform: translateY(-1.5rem); opacity: 1; }
+  to { transform: translateY(-9rem) scale(0.4); opacity: 0; }
+}
+
+.card { position: relative; width: 8rem; height: 10.7rem; padding: 0; font-size: 1rem;
+        background: linear-gradient(#2a1458, #140a30); border: 0.15rem solid var(--kind);
+        border-radius: 0.7rem; box-shadow: 0 0 0.6rem #00000099; transition: transform 0.12s;
+        -rk-nav-down: #end-turn; }
+.card:hover { background: linear-gradient(#3a1d74, #1d0f44); }
+.card:focus { border-color: var(--kind); box-shadow: 0 0 0.6rem #00000099; }
+.card:focus-visible { box-shadow: 0 0 0 0.15rem #ffffff, 0 0 1rem var(--kind); }
+.chosen { z-index: 1; }
+.chosen .card, .chosen .card:focus { transform: translateY(-1.6rem);
+                                     box-shadow: 0 0 1.6rem 0.3rem var(--kind); }
+.chosen .card:focus-visible { box-shadow: 0 0 0 0.15rem #ffffff, 0 0 1.6rem 0.4rem var(--kind); }
+/* The chosen card goes up, but a mouse at its lower edge must still find it. */
+.reach { display: none; }
+.chosen .reach { display: block; position: absolute; left: 0; right: 0; top: 100%; height: 1.8rem; }
+.costly { opacity: 0.45; }
+
+.cost { position: absolute; left: -0.5rem; top: -0.5rem; width: 1.9rem; height: 1.9rem;
+        line-height: 1.8rem; border-radius: 50%; background-color: var(--kind); color: #140a30;
+        text-align: center; font-size: 1.15rem; }
+.picture { position: absolute; left: 50%; margin-left: -3.85rem; width: 7.7rem; top: 1.3rem; height: 3.6rem; }
+.name { position: absolute; left: 0.2rem; right: 0.2rem; top: 5.3rem; font-size: 1.05rem; }
+.effect { position: absolute; left: 0.4rem; right: 0.4rem; top: 6.8rem; font-size: 0.95rem;
+          line-height: 1.1rem; font-weight: 500; }
+
+/* The pictures: each card has two shapes. */
+.shape { position: absolute; }
+.quick_jab .a { left: 2.85rem; top: 0.7rem; width: 2rem; height: 2rem; background-color: var(--kind);
+                transform: rotate(45deg); }
+.quick_jab .b { left: 1.2rem; top: 1.5rem; width: 2.4rem; height: 0.4rem; background-color: #ffd1f0;
+                border-radius: 0.2rem; }
+.coin_shield .a { left: 2.1rem; top: 0.1rem; width: 2.9rem; height: 2.9rem; border-radius: 50%;
+                  border: 0.3rem solid var(--kind); }
+.coin_shield .b { left: 3.6rem; top: 1rem; width: 0.5rem; height: 1.7rem;
+                  background-color: var(--kind); border-radius: 0.2rem; }
+.metronome .a { left: 2.35rem; top: 2.6rem; width: 3rem; height: 0.7rem;
+                background-color: var(--kind); border-radius: 0.2rem; }
+.metronome .b { left: 3.65rem; top: 0; width: 0.4rem; height: 2.9rem; background-color: #fff3b0;
+                border-radius: 0.2rem; transform: rotate(18deg); }
+
+/* The end of the fight. */
+/* It covers only the machine. Its last button is higher than Play on the title
+ * screen, so a double click on it does not start a new fight. */
+.result { position: absolute; left: 24rem; top: 3rem; width: 16rem; padding: 1.4rem 0;
+          box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; align-items: center;
+          background-color: #140a30; border: 0.2rem solid var(--turquoise); border-radius: 1rem;
+          box-shadow: 0 0 2rem #2ff3e088; z-index: 2; }
+.result button { width: 14rem; }
+.sign { font-family: "Monoton"; font-weight: normal; font-size: 2.8rem; color: #ffd1f0;
+        text-shadow: 0 0 1rem #ff2e88; }

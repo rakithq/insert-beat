@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="fight.css">
+</head>
+<body data-on-back="put_down()">
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="stage" data-model="fight">
+
+    <p class="enemy-name" data-l10n="enemy.claw_machine"></p>
+    <div class="machine" data-class-hits="enemy_hits">
+      <div class="panel"><div class="eye left"></div><div class="eye right"></div></div>
+      <div class="glass">
+        <div class="toy one"></div><div class="toy two"></div><div class="toy three"></div>
+        <div class="toy four"></div><div class="toy five"></div>
+        <div class="claw" data-class-down="enemy_takes">
+          <div class="rope"></div>
+          <div class="hub"></div>
+          <div class="finger left"></div>
+          <div class="finger right"></div>
+          <div class="small-card {{card.kind}}" data-for="card in held"></div>
+        </div>
+      </div>
+      <div class="controls"><div class="stick"></div><div class="knob"></div><div class="slit"></div></div>
+    </div>
+    <div class="numbers at-enemy">
+      <div class="number" data-for="hit in hits_on_enemy">
+        <p id="enemy-hit-{{hit.place}}" data-if="hit.shows">{{text('fight.hit', hit.damage)}}</p>
+      </div>
+    </div>
+
+    <div class="enemy-info">
+      <div class="line"><span data-l10n="fight.health"></span>
+        <span id="enemy-health">{{enemy_health}} / {{most_enemy_health}}</span></div>
+      <div class="bar"><div id="enemy-bar" class="fill" style="width: {{enemy_percent}}%"></div></div>
+      <div class="next" data-class-now="enemy_hits">
+        <p id="next">{{text('fight.next_damage', next_damage)}}</p>
+        <p id="next-grab" class="more" data-if="next_grab" data-l10n="fight.next_grab"></p>
+      </div>
+      <p id="held" class="held" data-for="card in held">
+        <span data-l10n="fight.held"></span> <b data-l10n="card.{{card.id}}.name"></b></p>
+    </div>
+
+    <div class="player-info">
+      <div class="line"><span data-l10n="fight.health"></span>
+        <span id="player-health">{{player_health}} / {{most_player_health}}</span></div>
+      <div class="bar"><div id="player-bar" class="fill" style="width: {{player_percent}}%"></div></div>
+      <div class="line"><span data-l10n="fight.energy"></span>
+        <div class="lights">
+          <div class="light" data-class-on="energy >= 1"></div>
+          <div class="light" data-class-on="energy >= 2"></div>
+          <div class="light" data-class-on="energy >= 3"></div>
+        </div></div>
+      <div class="line"><span data-l10n="fight.block"></span>
+        <span id="block" class="block" data-class-on="block > 0">{{block}}</span></div>
+      <div class="numbers at-player">
+        <div class="number" data-for="hit in hits_on_player">
+          <p id="player-hit" data-if="hit.shows && hit.damage > 0">{{text('fight.hit', hit.damage)}}</p>
+          <p id="player-blocked" class="blocked" data-if="hit.shows && hit.damage == 0" data-l10n="fight.blocked"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="hand" data-class-full="cards > 5">
+      <div class="place" data-for="card in hand" data-class-chosen="card.chosen" data-class-taken="card.taken"
+           style="transform: translateY({{card.drop}}rem) rotate({{card.angle}}deg)">
+        <button id="card-{{card.place}}" class="card {{card.kind}} {{card.id}}" data-class-costly="card.costly"
+                disabled="{{card.locked}}" data-on-press="press_card(card.place)">
+          <div class="cost">{{card.energy}}</div>
+          <div class="picture"><div class="shape a"></div><div class="shape b"></div></div>
+          <div class="name" data-l10n="card.{{card.id}}.name"></div>
+          <div class="effect">{{text('card.', card.id, '.effect', card.amount)}}</div>
+          <div class="reach"></div>
+        </button>
+      </div>
+    </div>
+
+    <div class="turn">
+      <div class="line"><span data-l10n="fight.cards_left"></span> <span id="cards-left">{{cards_left}}</span></div>
+      <button id="end-turn" style="-rk-nav-up: {{above_end_turn}}" disabled="{{!players_turn}}" data-l10n="fight.end_turn" data-on-press="end_turn()"></button>
+    </div>
+
+    <div id="result" class="result" data-if="over">
+      <p id="won" class="sign" data-if="won" data-l10n="fight.won"></p>
+      <p id="lost" class="sign" data-if="!won" data-l10n="fight.lost"></p>
+      <button id="play-again" data-l10n="fight.play_again" data-on-click="play_again()"></button>
+      <button id="to-title" data-l10n="fight.to_title" data-on-click="to_title()"></button>
+    </div>
+  </div>
+</body>
+</html>
