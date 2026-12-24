@@ -1,0 +1,32 @@
+/* The settings. No button is where the title screen or the sound delay test has
+ * the button that opens this screen: a double click must change nothing. */
+
+.sign { position: absolute; left: 0; right: 0; top: 1.4rem; text-align: center; }
+
+.part { position: absolute; left: 9rem; right: 9rem; box-sizing: border-box; padding: 1rem 1.4rem;
+        background-color: #140a30; border: 0.15rem solid var(--turquoise); border-radius: 1rem;
+        box-shadow: 0 0 1.4rem #2ff3e055; }
+.title { margin-bottom: 0.3rem; font-size: 1.4rem; font-weight: bold; }
+
+.level { top: 6.8rem; height: 11.4rem; }
+.delay { top: 19.8rem; height: 8.4rem; }
+.value { margin-left: 0.8rem; color: var(--yellow); }
+.device { width: 26rem; font-size: 1.1rem; line-height: 1.6rem; }
+#start-test { position: absolute; right: 1.4rem; top: 2.4rem; width: 13.4rem; }
+
+/* The active level has a full mark and a thick border, so that the player sees it
+ * with no colours too. */
+.choice { position: absolute; top: 4rem; width: 13.4rem; height: 5.8rem; padding: 1.05rem 0 0;
+          line-height: 1.7rem; -rk-nav-down: #start-test; }
+#level-normal { left: 1.4rem; }
+#level-wide { left: 16.15rem; }
+#level-always { right: 1.4rem; }
+.choice .more { font-size: 0.95rem; font-weight: 500; }
+.mark { position: absolute; left: 0.8rem; top: 1.25rem; width: 0.8rem; height: 0.8rem;
+        border-radius: 50%; border: 0.15rem solid var(--text); }
+.choice.on { border: 0.3rem solid var(--yellow); padding-top: 0.87rem; }
+.choice.on .mark { left: 0.62rem; top: 1.07rem; background-color: var(--yellow); }
+/* The yellow border hides the colour of the focus. */
+.choice:focus-visible { box-shadow: 0 0 0 0.2rem #ffffff, 0 0 1.2rem #2ff3e0aa; }
+
+#back { position: absolute; left: 9rem; bottom: 2.2rem; width: 9rem; -rk-nav-up: #start-test; }

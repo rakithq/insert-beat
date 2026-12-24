@@ -1,6 +1,7 @@
 // The sounds, the music and its beat.
 #pragma once
 
+#include "game/settings.hpp"
 #include "rakit_audio.h"
 #include "rakit_audio_desktop.h"
 
@@ -43,21 +44,33 @@ class Audio {
     // Runs one frame. Gives false when it fails.
     [[nodiscard]] bool update(float delta_time);
 
-    // The seconds from the mixer to the ear of the player.
-    void set_output_delay(float seconds);
+    // The seconds from the mixer to the ear of the player, as the audio device
+    // tells them.
+    void set_device_delay(float seconds);
+    // Nothing: there is no audio device.
+    [[nodiscard]] std::optional<float> device_delay() const noexcept { return device_delay_; }
+    // The same seconds with the correction of the player. It is never less than 0.
+    [[nodiscard]] float output_delay() const noexcept { return output_delay_; }
+    // The correction of the delay, and how near to the beat a press must be.
+    void set_settings(const Settings& settings);
     // The seconds from a frame to the eye of the player.
     void set_picture_delay(float seconds) noexcept;
 
     // The time of the press that the UI gets next.
     void set_press_time(std::uint64_t time) noexcept { press_time_ = time; }
-    // True when that press is at most 0.1 seconds from a beat. With no music
-    // there is no beat.
+    // The seconds from the nearest beat to that press. Less than 0: it came before
+    // the beat. Nothing: no music plays.
+    [[nodiscard]] std::optional<double> press_from_beat() const;
+    // True when that press is as near to a beat as the beat level asks. With no
+    // music there is no beat, but the level "always" needs none.
     [[nodiscard]] bool pressed_on_beat() const;
 
     // The part of the beat that is over when the player sees this frame, from 0
     // to 1. Nothing: no music plays.
     [[nodiscard]] std::optional<float> beat_fraction() const;
 
+    // The click of the sound delay test repeats until stop_music.
+    void start_delay_test_music();
     // The music of a fight goes on by itself from its start to its end.
     void start_fight_music();
     void end_fight_music();
@@ -90,7 +103,9 @@ class Audio {
 
     [[nodiscard]] bool load();
     [[nodiscard]] bool find_music();
-    void play_section(rkau_music_section_id section);
+    void update_output_delay();
+    // 0: the start of the piece.
+    void play_section(rkau_music_id music, rkau_music_section_id section);
     [[nodiscard]] std::uint64_t now() const;
     // Nothing when no music plays at that time.
     [[nodiscard]] std::optional<rkau_music_beat> beat_at(std::uint64_t time) const;
@@ -100,11 +115,14 @@ class Audio {
     // The context uses the files until it is destroyed, so the files come first.
     std::unique_ptr<rkau_desktop_files, Destroy> files_;
     std::unique_ptr<rkau_context, Destroy> context_;
-    rkau_music_id music_ = 0;
+    rkau_music_id delay_test_ = 0;
+    rkau_music_id fight_ = 0;
     rkau_music_section_id fill_ = 0;
     rkau_music_section_id end_ = 0;
     rkau_param_id lamps_ = 0;
-    std::uint64_t output_delay_ = 0;
+    Settings settings_;
+    std::optional<float> device_delay_;
+    float output_delay_ = 0.0F;
     std::uint64_t picture_delay_ = 0;
     std::uint64_t press_time_ = 0;
 };

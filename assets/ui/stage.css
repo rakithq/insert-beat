@@ -1,0 +1,24 @@
+/* What the fight, the sound delay test and the settings have in common. */
+
+/* 1rem is 20 px in a window of 1280 x 720 px. The stage has the size of that
+ * window, and it stays in the middle of a wider or a higher one. */
+html { font-size: min(2.7778vh, 1.5625vw); }
+.stage { position: absolute; left: calc(50% - 32rem); top: calc(50% - 18rem); width: 64rem;
+         height: 36rem; }
+
+/* The line between the wall and the floor is at 21.5rem of the stage. */
+.wall { bottom: calc(50% - 3.5rem); }
+.floor { top: calc(50% + 3.5rem); border-top: 0.15rem solid var(--pink);
+         box-shadow: 0 0 1.2rem var(--pink); }
+
+p { margin: 0; }
+
+/* A sign of neon light. */
+.sign { font-family: "Monoton"; font-weight: normal; font-size: 2.8rem; color: #ffd1f0;
+        text-shadow: 0 0 1rem #ff2e88; }
+
+/* A row of small lights. */
+.lights { display: flex; gap: 0.4rem; }
+.lamp { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 0.12rem solid #ffd23f88;
+        background-color: #33280f; }
+.lamp.on { background-color: var(--yellow); box-shadow: 0 0 0.7rem var(--yellow); }

@@ -1,0 +1,30 @@
+/* The sound delay test. It shows no light on the click: the player must listen. */
+
+.box { position: absolute; left: 10rem; top: 2rem; width: 44rem; height: 32rem;
+       box-sizing: border-box; padding-top: 1.4rem; text-align: center; background-color: #140a30;
+       border: 0.2rem solid var(--turquoise); border-radius: 1rem; box-shadow: 0 0 2rem #2ff3e088; }
+
+.page { display: flex; flex-direction: column; align-items: center; }
+.help { margin-top: 1rem; font-size: 1.2rem; }
+.warning { color: var(--yellow); }
+
+/* A large button of an arcade machine. It has no sound: the player must hear only
+ * the click. */
+#press { width: 11rem; height: 11rem; margin: 1.6rem 0 1.8rem; border-radius: 50%; padding: 0;
+         font-size: 1.9rem; line-height: 10rem;
+         background: linear-gradient(#ff6db4, #c41e6e); border: 0.5rem solid #5a1768;
+         box-shadow: 0 0 1.6rem #ff2e88aa; -rk-sound-press: none; }
+#press:focus { border-color: var(--turquoise); box-shadow: 0 0 1.6rem #2ff3e0aa; }
+#press:active { background: linear-gradient(#c41e6e, #a01458); }
+
+#count { margin-top: 0.7rem; font-size: 1.1rem; font-weight: bold; color: var(--yellow); }
+
+/* Both are at the side. So a double click on them hits no button of the next
+ * screen, and a mouse that still presses in the middle hits none of them. */
+.leave, .again { position: absolute; bottom: 1.5rem; }
+.leave { right: 1.5rem; width: 9rem; }
+.again { left: 1.5rem; width: 12rem; }
+.leave:disabled, .again:disabled { opacity: 0.4; }
+
+.result { margin-top: 6rem; gap: 1.4rem; font-size: 1.2rem; }
+.answer { font-size: 1.7rem; font-weight: bold; }

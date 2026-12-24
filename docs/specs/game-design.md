@@ -40,7 +40,7 @@ cards are left to draw, the used cards are mixed again.
 - Each card has its own bonus for the beat, and the bonus is in the text of the
   card.
 - The settings have three levels: normal, wide (0.16 seconds) and always on the
-  beat.
+  beat. With the last one, each card gets its bonus, also with no sound.
 
 ### Overdrive
 
@@ -222,7 +222,8 @@ arcade. A file in the repository lists each sound with its author and link.
 
 - **First start:** the game asks you to press a button on the beat 16 times. It
   then knows the sound delay of your computer. You can skip this and do it later
-  in the settings.
+  in the settings. When the presses do not agree with each other, the game keeps the
+  old delay and tells you so.
 - **Controls:** all screens work with the mouse, with the keyboard and with a
   gamepad. You choose a card first and then play it with a second press.
 - **Languages:** English and Indonesian. The language changes at once, also in

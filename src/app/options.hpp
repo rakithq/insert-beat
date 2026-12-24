@@ -24,4 +24,8 @@ struct Options {
 // valid.
 [[nodiscard]] std::optional<Options> read_options(std::span<const char* const> arguments);
 
+// Tells if the game reads and saves the settings of the player. A script does
+// not: it gets the same screens on each computer.
+[[nodiscard]] bool keeps_settings(const Options& options) noexcept;
+
 } // namespace insert_beat::app

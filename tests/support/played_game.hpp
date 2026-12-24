@@ -2,6 +2,7 @@
 // so each run gives the same result.
 #pragma once
 
+#include "game/settings.hpp"
 #include "rakit_audio.h"
 #include "rakit_audio_debug.h"
 #include "rakit_test.hpp"
@@ -12,6 +13,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,6 +23,10 @@ namespace insert_beat::test {
 struct PlayedGameOptions {
     // The seconds from a call for sound to the ear of the player.
     double output_delay = 0.03;
+    // The delay that the device tells. Nothing: the right one.
+    std::optional<double> reported_delay = std::nullopt;
+    std::optional<Settings> settings = Settings{};
+    bool start_with_fight = true;
 };
 
 class PlayedGame {
@@ -33,12 +39,14 @@ class PlayedGame {
     explicit PlayedGame(PlayedGameOptions options = {})
         : game({
               .seed = 7,
-              .start_with_fight = true,
+              .start_with_fight = options.start_with_fight,
               .clock = {.user_data = this, .now = read_clock},
+              .settings = options.settings,
           }),
           output_delay_(options.output_delay) {
         if (game.game != nullptr) {
-            game.game->set_output_delay(static_cast<float>(options.output_delay));
+            game.game->set_device_delay(
+                static_cast<float>(options.reported_delay.value_or(options.output_delay)));
             CHECK(game.update());
         }
     }
@@ -119,6 +127,9 @@ class PlayedGame {
         ++blocks_;
     }
 
+    // The next calls of first_beat look only at the sound from now on.
+    void listen_from_now() { listen_from_ = sound_.size(); }
+
     // The time at which the player hears the first beat of the first music. It
     // comes from the sound itself, and not from the beat of the library.
     [[nodiscard]] double first_beat() const { return heard_time(first_sound()); }
@@ -132,7 +143,8 @@ class PlayedGame {
     [[nodiscard]] std::size_t first_sound() const {
         constexpr float silence = 0.01F;
         const auto first =
-            std::ranges::find_if(sound_, [](float sample) { return std::abs(sample) > silence; });
+            std::find_if(sound_.begin() + static_cast<std::ptrdiff_t>(listen_from_), sound_.end(),
+                         [](float sample) { return std::abs(sample) > silence; });
         return static_cast<std::size_t>(first - sound_.begin()) / 2;
     }
 
@@ -173,8 +185,9 @@ class PlayedGame {
         return {};
     }
 
-    // The loudness of each layer of the music, in dB. Silent layers are not in it.
-    [[nodiscard]] std::vector<float> layers() const {
+    // The loudness of each layer of a piece of music, in dB. Silent layers are not
+    // in it.
+    [[nodiscard]] std::vector<float> layers(std::string_view music = "fight") const {
         std::array<rkau_debug_voice, 64> voices{};
         voices.front().struct_size = sizeof(rkau_debug_voice);
         std::uint32_t count = 0;
@@ -183,7 +196,7 @@ class PlayedGame {
         constexpr float silence = -40.0F;
         std::vector<float> loudness;
         for (const rkau_debug_voice& voice : voices) {
-            if (std::string_view(voice.event_name, voice.event_name_length) == "fight" &&
+            if (std::string_view(voice.event_name, voice.event_name_length) == music &&
                 voice.loudness_db > silence) {
                 loudness.push_back(voice.loudness_db);
             }
@@ -208,6 +221,7 @@ class PlayedGame {
     double output_delay_;
     std::int64_t blocks_ = 0;
     std::vector<float> sound_;
+    std::size_t listen_from_ = 0;
 };
 
 } // namespace insert_beat::test

@@ -5,7 +5,35 @@ title.name = INSERT BEAT
 title.play = Play
 title.settings = Settings
 title.quit = Quit
-title.not_ready = This part is not ready yet.
+
+delay_test.name = SOUND DELAY
+delay_test.help = Listen, and do not look at the screen. Press the button on each click.
+delay_test.press = Press
+delay_test.count = {} of 16
+delay_test.silent = No sound plays, so you cannot do the test now.
+delay_test.found = The sound delay is {} milliseconds.
+delay_test.fits = The beat of the game fits your speakers or headphones now.
+delay_test.too_different = Your presses were too different.
+delay_test.listen_first = Nothing changed. Listen to some clicks first, and then press with them.
+delay_test.done = Done
+delay_test.again = Again
+delay_test.try_again = Try again
+delay_test.skip = Skip
+delay_test.back = Back
+
+settings.name = SETTINGS
+settings.delay = Sound delay
+settings.milliseconds = {} ms
+settings.start_test = Start the test
+settings.new_device = Do the test again after you change your headphones or speakers.
+settings.level = Beat level
+settings.normal = Normal
+settings.normal_help = 0.1 seconds early or late
+settings.wide = Wide
+settings.wide_help = 0.16 seconds early or late
+settings.always = Always
+settings.always_help = Each card is on the beat
+settings.back = Back
 
 fight.health = Health
 fight.energy = Energy

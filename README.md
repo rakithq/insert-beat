@@ -10,7 +10,8 @@ interactive music) together in a real game.
 ![The title screen: a pink neon sign with the name of the game, and the buttons Play, Settings and Quit](docs/images/title-screen.png)
 
 > **Status: in work.** You can play one full fight against the claw machine, with
-> music, and your cards are stronger on the beat. See
+> music, and your cards are stronger on the beat. A short test fits the beat to your
+> speakers or headphones. See
 > [the game design](docs/specs/game-design.md) for the plan.
 
 ![The first fight: a claw machine with angry eyes, the health of both sides, the ring that shows the beat, four lamps and a hand of cards with their bonus for the beat](docs/images/fight.png)
@@ -63,7 +64,8 @@ These options are for tests and pictures:
   you hear.
 - Take as much time as you want to choose a card. Only the press that plays the
   card counts. It is on the beat when it is at most 0.1 seconds early or late, and
-  the card then gets the bonus in its yellow box.
+  the card then gets the bonus in its yellow box. The settings have two easier
+  levels: wide (0.16 seconds), and always on the beat.
 - Each card on the beat in a row lights a lamp, and each lamp adds instruments to
   the music. The fourth card is an **overdrive**: its bonus counts twice. A miss
   turns all lamps off.
@@ -72,13 +74,36 @@ The game uses the time of the press from SDL3, not the time of the frame, and it
 includes the delay of the audio device. With no audio device there is no beat, but
 you can still play and win.
 
+### The sound delay test
+
+![The sound delay test: a large round button with the text Press, 16 lamps of which 8 are on, and the button Skip](docs/images/sound-delay-test.png)
+
+Wireless headphones and TVs play the sound later than the computer knows. So the
+game asks you at the first start to press a button on 16 slow clicks. Listen, and do
+not look at the screen. The game then adds the middle one of your 16 times to the
+delay of the audio device, as in the
+[guide of Rakit Audio](https://github.com/rakithq/rakit-audio/blob/v0.4.0/docs/c-api.md#the-delay-of-the-output).
+It can find up to 0.6 seconds more than the computer knows. When your presses are
+too different, it changes nothing.
+
+You can skip the test. To do it again, for example with other headphones, open the
+settings.
+
+The game saves the delay and the beat level in `settings.txt`:
+
+- Windows: `%APPDATA%\Rakit\Insert Beat\`
+- Linux: `~/.local/share/Rakit/Insert Beat/`
+
+When the file is damaged or gone, the game starts as at the first time. With
+`--screenshot` or `--frames`, the game does not read or write the file.
+
 ## The code
 
 | Folder | What it has |
 | --- | --- |
 | [src/rules](src/rules) | The rules of the fight. They use only the C++ standard library. `scripts/check-rules-includes.sh` checks this. |
 | [src/game](src/game) | The screens, the music and the beat, with no window and no audio device |
-| [src/app](src/app) | The program: window, input, GPU and audio device |
+| [src/app](src/app) | The program: window, input, GPU, audio device and the file of the settings |
 | [assets](assets) | HTML, CSS, fonts, music and sounds, and all texts of the game in [text/en.txt](assets/text/en.txt) |
 | [tests](tests) | The tests, which use the real screens and sounds |
 

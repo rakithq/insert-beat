@@ -38,6 +38,18 @@ load = "decoded"
 bus = "sfx"
 start_at = "beat"
 
+# The click of the sound delay test. It is slow, because a very long delay
+# looks like the next beat. sound_delay.hpp has the same time.
+[music.delay_test]
+bpm = 75
+beats_per_bar = 4
+bus = "music"
+load = "compressed"
+
+[music.delay_test.sections.click]
+bars = 1
+layers = [{ sound = "music/delay_test.ogg" }]
+
 # A fight starts with "fill" and goes on with "battle" until it ends.
 # "compressed" keeps the small files in memory. So the music starts with no
 # wait, and it never waits for the disk.

@@ -30,10 +30,10 @@ namespace {
 
 // Tells the game how long the sound takes to the player. So the beat of the game
 // is the one that the player hears.
-void set_output_delay(const game::Game& game, const rkau_sdl3_device* audio) {
+void set_device_delay(const game::Game& game, const rkau_sdl3_device* audio) {
     float seconds = 0.0F;
     if (audio != nullptr && rkau_sdl3_device_get_delay(audio, &seconds) == RKAU_OK) {
-        game.set_output_delay(seconds);
+        game.set_device_delay(seconds);
     }
 }
 
@@ -73,7 +73,7 @@ bool handle_events(SDL_Window* window, const game::Game& game, const rkau_sdl3_d
                    event.type == SDL_EVENT_AUDIO_DEVICE_REMOVED ||
                    event.type == SDL_EVENT_AUDIO_DEVICE_FORMAT_CHANGED) {
             // The sound can come from another device now.
-            set_output_delay(game, audio);
+            set_device_delay(game, audio);
         } else if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED) {
             set_picture_delay(game, window);
         }
@@ -119,8 +119,11 @@ AudioDevice open_audio(const game::Game& game, Uint32 sample_rate, Uint32 channe
     rkau_sdl3_device* device = nullptr;
     if (rkau_sdl3_device_open(game.audio(), sample_rate, channel_count, &device) != RKAU_OK) {
         fail("the game has no sound");
+    } else {
+        // There is a device, also when it does not tell its delay.
+        game.set_device_delay(0.0F);
+        set_device_delay(game, device);
     }
-    set_output_delay(game, device);
     return AudioDevice(device);
 }
 

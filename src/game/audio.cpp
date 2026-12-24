@@ -1,6 +1,8 @@
 #include "game/audio.hpp"
 
 #include "game/library_host.hpp"
+#include "game/settings.hpp"
+#include "game/sound_delay.hpp"
 #include "rakit_audio.h"
 #include "rakit_audio_desktop.h"
 
@@ -19,8 +21,26 @@ namespace {
 
 constexpr double nanoseconds = 1e9;
 
+static_assert(static_cast<float>(most_output_delay) == RKAU_MAX_OUTPUT_DELAY);
+
 std::uint64_t to_nanoseconds(double seconds) {
     return static_cast<std::uint64_t>(std::llround(std::max(seconds, 0.0) * nanoseconds));
+}
+
+// The most seconds from a beat to a press on the beat. Nothing: each press is on
+// the beat.
+std::optional<double> most_seconds_from_beat(BeatLevel level) noexcept {
+    constexpr double normal = 0.1;
+    constexpr double wide = 0.16;
+    switch (level) {
+    case BeatLevel::normal:
+        return normal;
+    case BeatLevel::wide:
+        return wide;
+    case BeatLevel::always:
+        break;
+    }
+    return std::nullopt;
 }
 
 } // namespace
@@ -70,16 +90,18 @@ bool Audio::load() {
 }
 
 bool Audio::find_music() {
-    constexpr std::string_view music = "fight";
+    constexpr std::string_view delay_test = "delay_test";
+    constexpr std::string_view fight = "fight";
     constexpr std::string_view fill = "fill";
     constexpr std::string_view end = "end";
     constexpr std::string_view lamps = "lamps";
     const bool found =
-        rkau_music_find(context(), music.data(), music.size(), &music_) == RKAU_OK &&
-        rkau_music_find_section(context(), music_, fill.data(), fill.size(), &fill_) == RKAU_OK &&
-        rkau_music_find_section(context(), music_, end.data(), end.size(), &end_) == RKAU_OK &&
+        rkau_music_find(context(), delay_test.data(), delay_test.size(), &delay_test_) == RKAU_OK &&
+        rkau_music_find(context(), fight.data(), fight.size(), &fight_) == RKAU_OK &&
+        rkau_music_find_section(context(), fight_, fill.data(), fill.size(), &fill_) == RKAU_OK &&
+        rkau_music_find_section(context(), fight_, end.data(), end.size(), &end_) == RKAU_OK &&
         rkau_param_find(context(), lamps.data(), lamps.size(), &lamps_) == RKAU_OK;
-    return found || fail("cannot find the music of the fight");
+    return found || fail("cannot find the music");
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.
@@ -87,9 +109,24 @@ bool Audio::update(float delta_time) {
     return rkau_context_update(context(), delta_time) == RKAU_OK;
 }
 
-void Audio::set_output_delay(float seconds) {
+void Audio::set_device_delay(float seconds) {
+    device_delay_ = seconds;
+    update_output_delay();
+}
+
+void Audio::set_settings(const Settings& settings) {
+    settings_ = settings;
+    update_output_delay();
+}
+
+void Audio::update_output_delay() {
+    constexpr float seconds_in_a_millisecond = 0.001F;
+    const float correction =
+        static_cast<float>(settings_.delay_correction) * seconds_in_a_millisecond;
+    const float seconds =
+        std::clamp(device_delay_.value_or(0.0F) + correction, 0.0F, RKAU_MAX_OUTPUT_DELAY);
     if (rkau_context_set_output_delay(context(), seconds) == RKAU_OK) {
-        output_delay_ = to_nanoseconds(static_cast<double>(seconds));
+        output_delay_ = seconds;
     }
 }
 
@@ -110,10 +147,18 @@ std::optional<rkau_music_beat> Audio::beat_at(std::uint64_t time) const {
     return beat;
 }
 
-bool Audio::pressed_on_beat() const {
-    constexpr double most_seconds = 0.1;
+std::optional<double> Audio::press_from_beat() const {
     const std::optional<rkau_music_beat> beat = beat_at(press_time_);
-    return beat && std::abs(beat->seconds_from_beat) <= most_seconds;
+    return beat ? std::optional(beat->seconds_from_beat) : std::nullopt;
+}
+
+bool Audio::pressed_on_beat() const {
+    const std::optional<double> most_seconds = most_seconds_from_beat(settings_.beat_level);
+    if (!most_seconds) {
+        return true;
+    }
+    const std::optional<double> seconds = press_from_beat();
+    return seconds && std::abs(*seconds) <= *most_seconds;
 }
 
 std::optional<float> Audio::beat_fraction() const {
@@ -122,21 +167,25 @@ std::optional<float> Audio::beat_fraction() const {
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.
-void Audio::play_section(rkau_music_section_id section) {
+void Audio::play_section(rkau_music_id music, rkau_music_section_id section) {
     // With no audio device nothing takes the sounds, so there can be no room.
-    const rkau_result result = rkau_music_play(context(), music_, section);
+    const rkau_result result = rkau_music_play(context(), music, section);
     if (result != RKAU_OK && result != RKAU_ERROR_POOL_FULL) {
         options_.log("cannot play the music");
     }
 }
 
+void Audio::start_delay_test_music() {
+    play_section(delay_test_, 0);
+}
+
 void Audio::start_fight_music() {
     set_layers(0);
-    play_section(fill_);
+    play_section(fight_, fill_);
 }
 
 void Audio::end_fight_music() {
-    play_section(end_);
+    play_section(fight_, end_);
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.
@@ -149,7 +198,7 @@ void Audio::stop_music() {
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.
 void Audio::set_layers(int layers) {
-    if (rkau_music_set_param(context(), music_, lamps_, static_cast<float>(layers)) != RKAU_OK) {
+    if (rkau_music_set_param(context(), fight_, lamps_, static_cast<float>(layers)) != RKAU_OK) {
         options_.log("cannot change the layers of the music");
     }
 }
@@ -173,7 +222,7 @@ Audio::Cue Audio::play(std::string_view event) {
         // The longest time that a sound waits, when the device takes no sound
         // any more.
         constexpr double most_seconds = 1.0;
-        cue.heard_at = now() + output_delay_ + to_nanoseconds(most_seconds);
+        cue.heard_at = now() + to_nanoseconds(static_cast<double>(output_delay_) + most_seconds);
         cue.started = false;
     }
     return cue;
@@ -190,7 +239,8 @@ bool Audio::is_heard(Cue& cue) const {
             // The mixer makes the sound in blocks, so this time is some
             // milliseconds wrong. But events.toml starts the sound on a quarter of
             // a beat.
-            const std::uint64_t start = now() + output_delay_ - to_nanoseconds(position);
+            const std::uint64_t start = now() + to_nanoseconds(static_cast<double>(output_delay_)) -
+                                        to_nanoseconds(position);
             cue.heard_at = start;
             cue.started = true;
             if (const std::optional<rkau_music_beat> beat = beat_at(start)) {

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="delay_test.css">
+</head>
+<body data-on-back="leave()">
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="stage" data-model="test">
+    <div class="box">
+      <p class="sign" data-l10n="delay_test.name"></p>
+
+      <div class="page" data-if="listens">
+        <p id="help" class="help" data-if="!silent" data-l10n="delay_test.help"></p>
+        <p id="silent" class="help warning" data-if="silent" data-l10n="delay_test.silent"></p>
+        <!-- data-on-press: the time of the press counts, and not the one of the release. -->
+        <button id="press" data-l10n="delay_test.press" data-on-press="press()"></button>
+        <div class="lights">
+          <div class="lamp" data-class-on="presses >= 1"></div>
+          <div class="lamp" data-class-on="presses >= 2"></div>
+          <div class="lamp" data-class-on="presses >= 3"></div>
+          <div class="lamp" data-class-on="presses >= 4"></div>
+          <div class="lamp" data-class-on="presses >= 5"></div>
+          <div class="lamp" data-class-on="presses >= 6"></div>
+          <div class="lamp" data-class-on="presses >= 7"></div>
+          <div class="lamp" data-class-on="presses >= 8"></div>
+          <div class="lamp" data-class-on="presses >= 9"></div>
+          <div class="lamp" data-class-on="presses >= 10"></div>
+          <div class="lamp" data-class-on="presses >= 11"></div>
+          <div class="lamp" data-class-on="presses >= 12"></div>
+          <div class="lamp" data-class-on="presses >= 13"></div>
+          <div class="lamp" data-class-on="presses >= 14"></div>
+          <div class="lamp" data-class-on="presses >= 15"></div>
+          <div class="lamp" data-class-on="presses >= 16"></div>
+        </div>
+        <p id="count">{{text('delay_test.count', presses)}}</p>
+        <button id="skip" class="leave" data-on-click="leave()">{{text('delay_test.', leave_text)}}</button>
+      </div>
+
+      <div id="found" class="page result" data-if="found">
+        <p id="correction" class="answer">{{text('delay_test.found', correction)}}</p>
+        <p data-l10n="delay_test.fits"></p>
+        <button id="done" class="leave" disabled="{{locked}}" data-l10n="delay_test.done" data-on-click="leave()"></button>
+        <button id="again" class="again" disabled="{{locked}}" data-l10n="delay_test.again" data-on-click="start()"></button>
+      </div>
+
+      <div id="too-different" class="page result" data-if="too_different">
+        <p class="answer warning" data-l10n="delay_test.too_different"></p>
+        <p data-l10n="delay_test.listen_first"></p>
+        <button id="again" class="again" disabled="{{locked}}" data-l10n="delay_test.try_again" data-on-click="start()"></button>
+        <button id="skip" class="leave" disabled="{{locked}}" data-on-click="leave()">{{text('delay_test.', leave_text)}}</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
