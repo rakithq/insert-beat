@@ -1,0 +1,6 @@
+# The sound events of the game. The style sheets name them with -rk-sound-*.
+
+# A button goes down.
+[events.ui_press]
+sounds = ["ui_press.ogg"]
+load = "decoded"

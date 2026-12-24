@@ -1,0 +1,7 @@
+# The screens and the sounds of the game. It has no window, no GPU and no audio
+# device, so that tests can use the real screens.
+add_library(insert_beat_game STATIC game.cpp)
+target_include_directories(insert_beat_game PUBLIC "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(insert_beat_game
+    PUBLIC rakit::ui rakit::audio
+    PRIVATE rakit::ui_desktop rakit::audio_desktop)

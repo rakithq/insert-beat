@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="title.css">
+</head>
+<body>
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="screen" data-model="title">
+    <h1>INSERT BEAT</h1>
+    <div class="menu">
+      <button id="play" data-on-click="show_not_ready()">Play</button>
+      <button id="settings" data-on-click="show_not_ready()">Settings</button>
+      <button id="quit" data-on-click="quit()">Quit</button>
+    </div>
+    <p id="notice" data-if="not_ready">This part is not ready yet.</p>
+  </div>
+</body>
+</html>
