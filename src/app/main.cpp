@@ -6,7 +6,7 @@
 
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_init.h>
-#include <SDL3/SDL_main.h>
+#include <SDL3/SDL_main.h> // IWYU pragma: keep, it gives Windows its entry point.
 
 #include <cstddef>
 #include <optional>
@@ -21,6 +21,7 @@ bool run(const Options& options) {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         return fail("cannot start SDL");
     }
+    // NOLINTNEXTLINE(bugprone-signed-bitwise): the macro is from SDL3.
     const GpuDevice gpu(SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, nullptr));
     if (gpu == nullptr) {
         return fail("cannot start the GPU (the game needs a driver for Vulkan)");

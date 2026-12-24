@@ -31,6 +31,7 @@ class Picture {
         SDL_GPUTextureCreateInfo texture{};
         texture.type = SDL_GPU_TEXTURETYPE_2D;
         texture.format = format;
+        // NOLINTNEXTLINE(bugprone-signed-bitwise): the macro is from SDL3.
         texture.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
         texture.width = width;
         texture.height = height;
