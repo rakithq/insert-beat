@@ -1,6 +1,82 @@
-# The sound events of the game. The style sheets name them with -rk-sound-*.
+# The sound events and the music of the game.
 
-# A button goes down.
+# A button goes down. The style sheets name this event with -rk-sound-press.
 [events.ui_press]
 sounds = ["ui_press.ogg"]
 load = "decoded"
+
+# A card or the enemy acts. These sounds wait for the music, so they always fit
+# it. With no music, they start at once.
+[events.hit]
+sounds = ["hit.ogg"]
+load = "decoded"
+bus = "sfx"
+start_at = "quarter_beat"
+
+[events.block]
+sounds = ["block.ogg"]
+load = "decoded"
+bus = "sfx"
+volume_db = -6
+start_at = "quarter_beat"
+
+[events.metronome]
+sounds = ["metronome.ogg"]
+load = "decoded"
+bus = "sfx"
+start_at = "quarter_beat"
+
+[events.overdrive]
+sounds = ["overdrive.ogg"]
+load = "decoded"
+bus = "overdrive"
+start_at = "quarter_beat"
+
+[events.enemy_hit]
+sounds = ["enemy_hit.ogg"]
+load = "decoded"
+bus = "sfx"
+start_at = "beat"
+
+# A fight starts with "fill" and goes on with "battle" until it ends.
+# "compressed" keeps the small files in memory. So the music starts with no
+# wait, and it never waits for the disk.
+[music.fight]
+bpm = 120
+beats_per_bar = 4
+bus = "music"
+load = "compressed"
+
+# The number of lamps that are on. A layer comes in in a third of a second.
+[music.fight.params.lamps]
+range = [0, 3]
+smoothing = 1
+
+[music.fight.sections.fill]
+bars = 1
+next = "battle"
+change_at = "now"
+layers = [{ sound = "music/fill.ogg" }]
+
+[music.fight.sections.battle]
+bars = 16
+
+[[music.fight.sections.battle.layers]]
+sound = "music/battle_1_drums.ogg"
+
+[[music.fight.sections.battle.layers]]
+sound = "music/battle_2_stabs.ogg"
+curves = [{ param = "lamps", target = "volume_db", points = [[0, -96], [0.3, -24], [1, 0]] }]
+
+[[music.fight.sections.battle.layers]]
+sound = "music/battle_3_lead.ogg"
+curves = [{ param = "lamps", target = "volume_db", points = [[1, -96], [1.3, -24], [2, 0]] }]
+
+[[music.fight.sections.battle.layers]]
+sound = "music/battle_4_overdrive.ogg"
+curves = [{ param = "lamps", target = "volume_db", points = [[2, -96], [2.3, -24], [3, 0]] }]
+
+[music.fight.sections.end]
+bars = 4
+loop = false
+layers = [{ sound = "music/end.ogg" }]

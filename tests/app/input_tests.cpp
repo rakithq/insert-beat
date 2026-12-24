@@ -1,4 +1,5 @@
 #include "app/input.hpp"
+#include "played_game.hpp"
 #include "rakit_test.hpp"
 #include "test_game.hpp"
 
@@ -13,6 +14,7 @@
 
 using insert_beat::app::cancel_press;
 using insert_beat::app::send_event;
+using insert_beat::test::PlayedGame;
 using insert_beat::test::TestGame;
 
 namespace {
@@ -50,14 +52,14 @@ TEST_CASE("the arrow keys and Tab move the focus") {
     TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
-    send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
-    send_event(title.game->ui(), key(SDLK_DOWN, false), 1.0F);
+    send_event(*title.game, key(SDLK_DOWN, true), 1.0F);
+    send_event(*title.game, key(SDLK_DOWN, false), 1.0F);
     CHECK(title.focus() == "settings");
-    send_event(title.game->ui(), key(SDLK_UP, true), 1.0F);
+    send_event(*title.game, key(SDLK_UP, true), 1.0F);
     CHECK(title.focus() == "play");
-    send_event(title.game->ui(), key(SDLK_TAB, true), 1.0F);
+    send_event(*title.game, key(SDLK_TAB, true), 1.0F);
     CHECK(title.focus() == "settings");
-    send_event(title.game->ui(), key(SDLK_TAB, true, SDL_KMOD_LSHIFT), 1.0F);
+    send_event(*title.game, key(SDLK_TAB, true, SDL_KMOD_LSHIFT), 1.0F);
     CHECK(title.focus() == "play");
 }
 
@@ -66,14 +68,14 @@ TEST_CASE("Enter and Space press the button with the focus") {
         TestGame title;
         REQUIRE(title.game != nullptr);
         REQUIRE(title.update());
-        send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
-        send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
-        send_event(title.game->ui(), key(accept, true), 1.0F);
+        send_event(*title.game, key(SDLK_DOWN, true), 1.0F);
+        send_event(*title.game, key(SDLK_DOWN, true), 1.0F);
+        send_event(*title.game, key(accept, true), 1.0F);
         // The keyboard repeats a key that is held.
-        send_event(title.game->ui(), key(accept, true), 1.0F);
+        send_event(*title.game, key(accept, true), 1.0F);
         CHECK(title.playing("ui_press") == 1);
         CHECK(!title.game->wants_quit());
-        send_event(title.game->ui(), key(accept, false), 1.0F);
+        send_event(*title.game, key(accept, false), 1.0F);
         CHECK(title.game->wants_quit());
     }
 }
@@ -82,15 +84,15 @@ TEST_CASE("a canceled press does not click, and the next press does") {
     TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
-    send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
-    send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
-    send_event(title.game->ui(), key(SDLK_RETURN, true), 1.0F);
+    send_event(*title.game, key(SDLK_DOWN, true), 1.0F);
+    send_event(*title.game, key(SDLK_DOWN, true), 1.0F);
+    send_event(*title.game, key(SDLK_RETURN, true), 1.0F);
     cancel_press(title.game->ui());
-    send_event(title.game->ui(), key(SDLK_RETURN, false), 1.0F);
+    send_event(*title.game, key(SDLK_RETURN, false), 1.0F);
     CHECK(!title.game->wants_quit());
     CHECK(title.focus() == "quit");
-    send_event(title.game->ui(), key(SDLK_RETURN, true), 1.0F);
-    send_event(title.game->ui(), key(SDLK_RETURN, false), 1.0F);
+    send_event(*title.game, key(SDLK_RETURN, true), 1.0F);
+    send_event(*title.game, key(SDLK_RETURN, false), 1.0F);
     CHECK(title.game->wants_quit());
 }
 
@@ -99,25 +101,25 @@ TEST_CASE("the d-pad moves the focus and A presses the button") {
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     for (int presses = 0; presses < 2; ++presses) {
-        send_event(title.game->ui(), gamepad_button(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true), 1.0F);
-        send_event(title.game->ui(), gamepad_button(SDL_GAMEPAD_BUTTON_DPAD_DOWN, false), 1.0F);
+        send_event(*title.game, gamepad_button(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true), 1.0F);
+        send_event(*title.game, gamepad_button(SDL_GAMEPAD_BUTTON_DPAD_DOWN, false), 1.0F);
     }
     CHECK(title.focus() == "quit");
-    send_event(title.game->ui(), gamepad_button(SDL_GAMEPAD_BUTTON_DPAD_UP, true), 1.0F);
+    send_event(*title.game, gamepad_button(SDL_GAMEPAD_BUTTON_DPAD_UP, true), 1.0F);
     CHECK(title.focus() == "settings");
-    send_event(title.game->ui(), gamepad_button(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true), 1.0F);
-    send_event(title.game->ui(), gamepad_button(SDL_GAMEPAD_BUTTON_SOUTH, true), 1.0F);
+    send_event(*title.game, gamepad_button(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true), 1.0F);
+    send_event(*title.game, gamepad_button(SDL_GAMEPAD_BUTTON_SOUTH, true), 1.0F);
     CHECK(!title.game->wants_quit());
-    send_event(title.game->ui(), gamepad_button(SDL_GAMEPAD_BUTTON_SOUTH, false), 1.0F);
+    send_event(*title.game, gamepad_button(SDL_GAMEPAD_BUTTON_SOUTH, false), 1.0F);
     CHECK(title.game->wants_quit());
 }
 
 namespace {
 
 void press(const TestGame& game, SDL_Event down, SDL_Event up) {
-    send_event(game.game->ui(), down, 1.0F);
+    send_event(*game.game, down, 1.0F);
     REQUIRE(game.update());
-    send_event(game.game->ui(), up, 1.0F);
+    send_event(*game.game, up, 1.0F);
     REQUIRE(game.update());
 }
 
@@ -209,7 +211,7 @@ void win_a_fight(void (*press_step)(const TestGame& game, char step)) {
         }
     }
     CHECK(game.text_of("won") == "You win");
-    CHECK(game.text_of("player-health") == "46 / 50");
+    CHECK(game.text_of("player-health") == "49 / 50");
     press_step(game, '*');
     CHECK(game.text_of("enemy-health") == "50 / 50");
     CHECK(game.problems.empty());
@@ -241,7 +243,7 @@ TEST_CASE("a held key counts as one press") {
     REQUIRE(game.game != nullptr);
     REQUIRE(game.update());
     for (int repeats = 0; repeats < 5; ++repeats) {
-        send_event(game.game->ui(), key(SDLK_RETURN, true), 1.0F);
+        send_event(*game.game, key(SDLK_RETURN, true), 1.0F);
         REQUIRE(game.update());
     }
     CHECK(game.count(".chosen") == 1);
@@ -254,11 +256,11 @@ TEST_CASE("the left mouse button clicks at its place in pixels") {
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     const auto [x, y] = title.middle_of("quit");
-    send_event(title.game->ui(), mouse_button(SDL_BUTTON_RIGHT, true, x / 2.0F, y / 2.0F), 2.0F);
-    send_event(title.game->ui(), mouse_button(SDL_BUTTON_RIGHT, false, x / 2.0F, y / 2.0F), 2.0F);
+    send_event(*title.game, mouse_button(SDL_BUTTON_RIGHT, true, x / 2.0F, y / 2.0F), 2.0F);
+    send_event(*title.game, mouse_button(SDL_BUTTON_RIGHT, false, x / 2.0F, y / 2.0F), 2.0F);
     CHECK(!title.game->wants_quit());
-    send_event(title.game->ui(), mouse_button(SDL_BUTTON_LEFT, true, x / 2.0F, y / 2.0F), 2.0F);
-    send_event(title.game->ui(), mouse_button(SDL_BUTTON_LEFT, false, x / 2.0F, y / 2.0F), 2.0F);
+    send_event(*title.game, mouse_button(SDL_BUTTON_LEFT, true, x / 2.0F, y / 2.0F), 2.0F);
+    send_event(*title.game, mouse_button(SDL_BUTTON_LEFT, false, x / 2.0F, y / 2.0F), 2.0F);
     CHECK(title.game->wants_quit());
 }
 
@@ -272,12 +274,42 @@ TEST_CASE("the button under the mouse shows it, until the mouse leaves the windo
     event.type = SDL_EVENT_MOUSE_MOTION;
     event.motion.x = x / 2.0F;
     event.motion.y = y / 2.0F;
-    send_event(title.game->ui(), event, 2.0F);
+    send_event(*title.game, event, 2.0F);
     REQUIRE(title.update());
     CHECK(title.style_of("settings", "background-color") != normal);
     event = SDL_Event{};
     event.type = SDL_EVENT_WINDOW_MOUSE_LEAVE;
-    send_event(title.game->ui(), event, 2.0F);
+    send_event(*title.game, event, 2.0F);
     REQUIRE(title.update());
     CHECK(title.style_of("settings", "background-color") == normal);
+}
+
+// SDL tells when the player pressed, and the game reads the event later.
+TEST_CASE("a card counts with the time of the press, on each device") {
+    for (const bool plays_on_beat : {true, false}) {
+        for (const std::string_view device : {"keyboard", "gamepad", "mouse"}) {
+            PlayedGame play;
+            play.run(1.0);
+            const auto [x, y] = play.game.middle_of("card-0");
+            const auto press = [&](double time) {
+                for (const bool down : {true, false}) {
+                    SDL_Event event = key(SDLK_RETURN, down);
+                    if (device == "gamepad") {
+                        event = gamepad_button(SDL_GAMEPAD_BUTTON_SOUTH, down);
+                    } else if (device == "mouse") {
+                        event = mouse_button(SDL_BUTTON_LEFT, down, x, y);
+                    }
+                    event.common.timestamp = PlayedGame::clock_time(time);
+                    send_event(*play.game.game, event, 1.0F);
+                }
+            };
+            const double beat = play.beat(4.0);
+            press(play.now());
+            // The game stood still for 0.2 seconds after the press.
+            play.run_to(beat + (plays_on_beat ? 0.2 : 0.3));
+            press(play.now() - 0.2);
+            play.run(0.5);
+            CHECK(play.game.text_of("enemy-health") == (plays_on_beat ? "41 / 50" : "44 / 50"));
+        }
+    }
 }

@@ -28,8 +28,17 @@ namespace insert_beat::app {
 
 namespace {
 
+// Tells the game how long the sound takes to the player. So the beat of the game
+// is the one that the player hears.
+void set_output_delay(const game::Game& game, const rkau_sdl3_device* audio) {
+    float seconds = 0.0F;
+    if (audio != nullptr && rkau_sdl3_device_get_delay(audio, &seconds) == RKAU_OK) {
+        game.set_output_delay(seconds);
+    }
+}
+
 // Reads all events of the frame. Gives false when the window closes.
-bool handle_events(SDL_Window* window, const game::Game& game) {
+bool handle_events(SDL_Window* window, const game::Game& game, const rkau_sdl3_device* audio) {
     bool open = true;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -38,7 +47,7 @@ bool handle_events(SDL_Window* window, const game::Game& game) {
         if (event.type == SDL_EVENT_KEY_UP && SDL_GetKeyboardFocus() == nullptr) {
             cancel_press(game.ui());
         }
-        send_event(game.ui(), event, SDL_GetWindowPixelDensity(window));
+        send_event(game, event, SDL_GetWindowPixelDensity(window));
         if (event.type == SDL_EVENT_QUIT) {
             open = false;
         } else if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
@@ -49,6 +58,11 @@ bool handle_events(SDL_Window* window, const game::Game& game) {
             }
         } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
             SDL_CloseGamepad(SDL_GetGamepadFromID(event.gdevice.which));
+        } else if (event.type == SDL_EVENT_AUDIO_DEVICE_ADDED ||
+                   event.type == SDL_EVENT_AUDIO_DEVICE_REMOVED ||
+                   event.type == SDL_EVENT_AUDIO_DEVICE_FORMAT_CHANGED) {
+            // The sound can come from another device now.
+            set_output_delay(game, audio);
         }
     }
     return open;
@@ -93,6 +107,7 @@ AudioDevice open_audio(const game::Game& game, Uint32 sample_rate, Uint32 channe
     if (rkau_sdl3_device_open(game.audio(), sample_rate, channel_count, &device) != RKAU_OK) {
         fail("the game has no sound");
     }
+    set_output_delay(game, device);
     return AudioDevice(device);
 }
 
@@ -131,7 +146,7 @@ bool run_window(SDL_GPUDevice* gpu, const Options& options) {
     constexpr Uint32 hidden_delay = 16;
     int drawn = 0;
     Uint64 last = SDL_GetTicksNS();
-    while (handle_events(window.get(), *game) && !game->wants_quit() &&
+    while (handle_events(window.get(), *game, audio.get()) && !game->wants_quit() &&
            (options.frames == 0 || drawn < options.frames)) {
         const Uint64 now = SDL_GetTicksNS();
         const float delta_time =

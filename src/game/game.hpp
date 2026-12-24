@@ -1,10 +1,10 @@
 // The screens and the sounds of the game.
 #pragma once
 
+#include "game/audio.hpp"
 #include "game/screen.hpp"
 #include "game/texts.hpp"
 #include "rakit_audio.h"
-#include "rakit_audio_desktop.h"
 #include "rakit_ui.h"
 
 #include <cstddef>
@@ -31,6 +31,9 @@ struct GameOptions {
     // The format of the audio device.
     std::uint32_t sample_rate = default_sample_rate;
     std::uint32_t channel_count = default_channel_count;
+    // The clock of the times of set_press_time. The audio device asks it for the
+    // time too. All zero: there is no beat, and each card misses it.
+    rkau_clock clock{};
     // The first fight gets this seed, and each fight after it the next number.
     std::uint64_t seed = 0;
     // Starts with a fight in place of the title screen.
@@ -71,15 +74,18 @@ class Game {
     [[nodiscard]] rkui_context* ui() const noexcept { return ui_.get(); }
 
     // Gives the sound to the audio device.
-    [[nodiscard]] rkau_context* audio() const noexcept { return audio_.get(); }
+    [[nodiscard]] rkau_context* audio() const noexcept { return audio_->context(); }
+
+    // The seconds from a call of the audio device to the ear of the player.
+    void set_output_delay(float seconds) const { audio_->set_output_delay(seconds); }
+
+    // The time of the press that ui() gets next. The press that plays a card
+    // must be on the beat at this time, and not at the time of the frame.
+    void set_press_time(std::uint64_t time) const noexcept { audio_->set_press_time(time); }
 
   private:
     struct Destroy {
         void operator()(rkui_context* context) const noexcept { rkui_context_destroy(context); }
-        void operator()(rkau_context* context) const noexcept { rkau_context_destroy(context); }
-        void operator()(rkau_desktop_files* files) const noexcept {
-            rkau_desktop_files_destroy(files);
-        }
     };
 
     explicit Game(GameOptions options) : options_(std::move(options)) {}
@@ -101,10 +107,7 @@ class Game {
     static void on_text(void* user_data, const rkui_call* call);
 
     GameOptions options_;
-    // The contexts use the files until they are destroyed, so the files come
-    // first.
-    std::unique_ptr<rkau_desktop_files, Destroy> audio_files_;
-    std::unique_ptr<rkau_context, Destroy> audio_;
+    std::unique_ptr<Audio> audio_;
     Texts texts_;
     // The UI reads the result of text() after the call.
     std::string text_result_;

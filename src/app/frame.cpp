@@ -3,6 +3,8 @@
 #include "app/log.hpp"
 #include "app/options.hpp"
 #include "game/game.hpp"
+#include "rakit_audio.h"
+#include "rakit_audio_sdl3.h"
 #include "rakit_ui.h"
 #include "rakit_ui_sdl3_gpu.h"
 
@@ -42,6 +44,11 @@ std::unique_ptr<game::Game> create_game(rkui_sdl3_gpu_renderer* renderer, Uint32
     game_options.start_with_fight = options.fight;
     game_options.seed = options.seed.value_or(random_seed());
     game_options.log = [](std::string_view problem) { write_log(std::string(problem)); };
+    // SDL gives each event a time of this clock.
+    if (rkau_sdl3_get_clock(&game_options.clock) != RKAU_OK) {
+        fail("cannot get the clock of the audio");
+        return nullptr;
+    }
     if (rkui_sdl3_gpu_renderer_get_texture_interface(renderer, &game_options.textures) != RKUI_OK) {
         fail("cannot get the textures of the renderer");
         return nullptr;

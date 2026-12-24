@@ -1,0 +1,109 @@
+// The sounds, the music and its beat.
+#pragma once
+
+#include "rakit_audio.h"
+#include "rakit_audio_desktop.h"
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+
+namespace insert_beat::game {
+
+struct AudioOptions {
+    // The folder of the sound files (UTF-8).
+    std::string folder;
+    std::uint32_t sample_rate = 0;
+    std::uint32_t channel_count = 0;
+    // The clock of the input events. All zero: there is no beat.
+    rkau_clock clock{};
+    // Gets each problem.
+    std::function<void(std::string_view)> log;
+};
+
+// All times are times of the clock in nanoseconds. The beat is always the one
+// that the player hears, and not the one that the mixer makes.
+class Audio {
+  public:
+    // Gives null, after a call of `log`, when a file does not load.
+    [[nodiscard]] static std::unique_ptr<Audio> create(AudioOptions options);
+
+    ~Audio() = default;
+    Audio(const Audio&) = delete;
+    Audio& operator=(const Audio&) = delete;
+    Audio(Audio&&) = delete;
+    Audio& operator=(Audio&&) = delete;
+
+    // Gives the sound to the audio device.
+    [[nodiscard]] rkau_context* context() const noexcept { return context_.get(); }
+
+    // Runs one frame. Gives false when it fails.
+    [[nodiscard]] bool update(float delta_time);
+
+    // The seconds from the mixer to the ear of the player.
+    void set_output_delay(float seconds);
+
+    // The time of the press that the UI gets next.
+    void set_press_time(std::uint64_t time) noexcept { press_time_ = time; }
+    // True when that press is at most 0.1 seconds from a beat. With no music
+    // there is no beat.
+    [[nodiscard]] bool pressed_on_beat() const;
+
+    // The part of the beat that is over now, from 0 to 1. Nothing: no music
+    // plays.
+    [[nodiscard]] std::optional<float> beat_fraction() const;
+
+    // The music of a fight goes on by itself from its start to its end.
+    void start_fight_music();
+    void end_fight_music();
+    void stop_music();
+    // The number of layers over the drums, from 0 to 3.
+    void set_layers(int layers);
+
+    // A sound that can wait for the next line of the music.
+    struct Cue {
+        rkau_instance sound = 0;
+        // When the player hears its start. An estimate until the sound starts.
+        std::uint64_t heard_at = 0;
+        bool started = true;
+    };
+    // `event` is a name in events.toml.
+    // NOLINTNEXTLINE(modernize-use-nodiscard): most sounds need no picture.
+    Cue play(std::string_view event);
+    // True from the time on at which the player hears the start of the sound.
+    [[nodiscard]] bool is_heard(Cue& cue) const;
+
+  private:
+    struct Destroy {
+        void operator()(rkau_context* context) const noexcept { rkau_context_destroy(context); }
+        void operator()(rkau_desktop_files* files) const noexcept {
+            rkau_desktop_files_destroy(files);
+        }
+    };
+
+    explicit Audio(AudioOptions options);
+
+    [[nodiscard]] bool load();
+    [[nodiscard]] bool find_music();
+    void play_section(rkau_music_section_id section);
+    [[nodiscard]] std::uint64_t now() const;
+    // Nothing when no music plays at that time.
+    [[nodiscard]] std::optional<rkau_music_beat> beat_at(std::uint64_t time) const;
+    [[nodiscard]] bool fail(std::string_view problem) const;
+
+    AudioOptions options_;
+    // The context uses the files until it is destroyed, so the files come first.
+    std::unique_ptr<rkau_desktop_files, Destroy> files_;
+    std::unique_ptr<rkau_context, Destroy> context_;
+    rkau_music_id music_ = 0;
+    rkau_music_section_id fill_ = 0;
+    rkau_music_section_id end_ = 0;
+    rkau_param_id lamps_ = 0;
+    std::uint64_t output_delay_ = 0;
+    std::uint64_t press_time_ = 0;
+};
+
+} // namespace insert_beat::game

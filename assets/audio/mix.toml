@@ -1,0 +1,22 @@
+# How the sounds come together.
+
+# All layers and a hit together are louder than the output can be.
+[bus.master.limiter]
+ceiling_db = -1
+
+[bus.music]
+volume_db = -3
+
+[bus.sfx]
+volume_db = -3
+
+[bus.overdrive]
+volume_db = -3
+
+# The music makes room for an overdrive.
+[[ducking]]
+when = "overdrive"
+target = "music"
+amount_db = 9
+attack_ms = 40
+release_ms = 700

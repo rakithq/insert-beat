@@ -64,6 +64,30 @@ p { margin: 0; }
 .slit { position: absolute; right: 1.6rem; top: 1.4rem; width: 2.6rem; height: 0.7rem;
         background-color: #0d0720; border: 0.1rem solid var(--yellow); border-radius: 0.2rem; }
 
+/* The beat. The marks reach the edge of the ring on the beat. FightScreen has
+ * their place, so it knows the size of the ring too. */
+.beat { position: absolute; left: 32rem; top: 22.75rem; width: 0; height: 0; z-index: 1; }
+.track { position: absolute; left: -17rem; width: 34rem; top: -0.05rem; height: 0.1rem;
+         background: linear-gradient(90deg, #2ff3e000, #2ff3e066, #2ff3e000); }
+.mark { position: absolute; left: -0.15rem; top: -0.55rem; width: 0.3rem; height: 1.1rem;
+        border-radius: 0.15rem; background-color: var(--turquoise);
+        box-shadow: 0 0 0.5rem var(--turquoise); }
+.ring { position: absolute; left: -1.2rem; top: -1.2rem; width: 2.4rem; height: 2.4rem;
+        box-sizing: border-box; border-radius: 50%; border: 0.2rem solid #ffffff;
+        background-color: #2a1048; }
+.glow { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 50%;
+        background-color: #ff4fa3aa; box-shadow: 0 0 1.2rem 0.3rem var(--pink); }
+.beat.rests .ring { border-color: #c9b8e0; opacity: 0.5; }
+
+/* Tells at once if the last card was on the beat. */
+.verdict { position: absolute; left: 24rem; width: 16rem; top: 18.6rem; text-align: center;
+           z-index: 1; }
+.verdict span { display: inline-block; padding: 0.15rem 0.9rem; border-radius: 1rem;
+                font-size: 1.25rem; font-weight: bold; color: #140a30;
+                background-color: var(--turquoise); }
+.verdict.missed span { color: var(--text); background-color: #54407a; }
+.verdict.overdrive span { background-color: var(--yellow); box-shadow: 0 0 1.2rem var(--yellow); }
+
 .enemy-info { position: absolute; left: 40.6rem; top: 5rem; width: 14rem; }
 .next { padding: 0.6rem 0.8rem; border: 0.15rem solid var(--yellow); border-radius: 0.6rem;
         background-color: #1c0f3f; font-size: 1.2rem; font-weight: bold; color: var(--yellow); }
@@ -72,12 +96,16 @@ p { margin: 0; }
 .held { margin-top: 0.7rem; }
 
 /* The player. */
-.player-info { position: absolute; left: 1.5rem; top: 24.6rem; width: 9rem; }
+.player-info { position: absolute; left: 1.5rem; top: 24.2rem; width: 9rem; }
 .player-info .line { margin-bottom: 0.4rem; }
 .lights { display: flex; gap: 0.4rem; }
 .light { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 0.12rem solid #2ff3e088;
          background-color: #0d2a3a; }
 .light.on { background-color: var(--turquoise); box-shadow: 0 0 0.7rem var(--turquoise); }
+.overdrive-name { font-weight: bold; margin-bottom: 0.25rem; }
+.lamp { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 0.12rem solid #ffd23f88;
+        background-color: #33280f; }
+.lamp.on { background-color: var(--yellow); box-shadow: 0 0 0.7rem var(--yellow); }
 .block { min-width: 1.6rem; padding: 0.05rem 0.4rem; text-align: center; border-radius: 0.3rem;
          border: 0.12rem solid #2ff3e044; }
 .block.on { border-color: var(--turquoise); color: var(--turquoise); }
@@ -107,11 +135,15 @@ p { margin: 0; }
 .defence { --kind: var(--turquoise); }
 .rhythm { --kind: var(--yellow); }
 
-.hand { position: absolute; left: 11.5rem; right: 11.5rem; top: 23.8rem; display: flex;
+.hand { position: absolute; left: 10.8rem; right: 10.8rem; top: 24.5rem; display: flex;
         justify-content: center; gap: 0.2rem; }
-/* 6 cards are narrower, so that no card hides the text of another one. */
-.hand.full .card { width: 6.6rem; }
+/* 6 and 7 cards are narrower, so that no card hides the text of another one. */
+.hand.full .card { width: 6.7rem; }
 .hand.full .effect { left: 0.2rem; right: 0.2rem; font-size: 0.85rem; }
+.hand.crowded .card { width: 5.8rem; }
+.hand.crowded .name { font-size: 0.9rem; }
+.hand.crowded .effect { font-size: 0.8rem; line-height: 0.95rem; }
+.hand.crowded .bonus { left: 0.2rem; right: 0.2rem; }
 .place { transition: transform 0.12s; }
 .place.taken { animation: taken 0.8s forwards; }
 @keyframes taken {
@@ -119,7 +151,7 @@ p { margin: 0; }
   to { transform: translateY(-9rem) scale(0.4); opacity: 0; }
 }
 
-.card { position: relative; width: 8rem; height: 10.7rem; padding: 0; font-size: 1rem;
+.card { position: relative; width: 8rem; height: 10.6rem; padding: 0; font-size: 1rem;
         background: linear-gradient(#2a1458, #140a30); border: 0.15rem solid var(--kind);
         border-radius: 0.7rem; box-shadow: 0 0 0.6rem #00000099; transition: transform 0.12s;
         -rk-nav-down: #end-turn; }
@@ -127,21 +159,27 @@ p { margin: 0; }
 .card:focus { border-color: var(--kind); box-shadow: 0 0 0.6rem #00000099; }
 .card:focus-visible { box-shadow: 0 0 0 0.15rem #ffffff, 0 0 1rem var(--kind); }
 .chosen { z-index: 1; }
-.chosen .card, .chosen .card:focus { transform: translateY(-1.6rem);
+.chosen .card, .chosen .card:focus { transform: translateY(-0.6rem);
                                      box-shadow: 0 0 1.6rem 0.3rem var(--kind); }
 .chosen .card:focus-visible { box-shadow: 0 0 0 0.15rem #ffffff, 0 0 1.6rem 0.4rem var(--kind); }
 /* The chosen card goes up, but a mouse at its lower edge must still find it. */
 .reach { display: none; }
-.chosen .reach { display: block; position: absolute; left: 0; right: 0; top: 100%; height: 1.8rem; }
+.chosen .reach { display: block; position: absolute; left: 0; right: 0; top: 100%; height: 0.8rem; }
 .costly { opacity: 0.45; }
 
 .cost { position: absolute; left: -0.5rem; top: -0.5rem; width: 1.9rem; height: 1.9rem;
         line-height: 1.8rem; border-radius: 50%; background-color: var(--kind); color: #140a30;
         text-align: center; font-size: 1.15rem; }
-.picture { position: absolute; left: 50%; margin-left: -3.85rem; width: 7.7rem; top: 1.3rem; height: 3.6rem; }
-.name { position: absolute; left: 0.2rem; right: 0.2rem; top: 5.3rem; font-size: 1.05rem; }
-.effect { position: absolute; left: 0.4rem; right: 0.4rem; top: 6.8rem; font-size: 0.95rem;
+.picture { position: absolute; left: 50%; margin-left: -3.85rem; width: 7.7rem; top: 0.6rem; height: 3.6rem; }
+.name { position: absolute; left: 0.2rem; right: 0.2rem; top: 4rem; font-size: 1.05rem; }
+.effect { position: absolute; left: 0.4rem; right: 0.4rem; top: 5.35rem; font-size: 0.95rem;
           line-height: 1.1rem; font-weight: 500; }
+.bonus { position: absolute; left: 0.4rem; right: 0.4rem; bottom: 0.4rem; padding: 0.2rem 0;
+         border-radius: 0.35rem; background-color: var(--yellow); color: #140a30;
+         font-size: 0.8rem; line-height: 0.95rem; }
+.bonus b, .bonus span { display: block; }
+/* After Metronome, the bonus is sure. */
+.sure .bonus { box-shadow: 0 0 0.8rem 0.1rem var(--yellow); }
 
 /* The pictures: each card has two shapes. */
 .shape { position: absolute; }

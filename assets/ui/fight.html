@@ -33,6 +33,15 @@
       </div>
     </div>
 
+    <div class="beat" data-class-rests="beat_rests">
+      <div class="track"></div>
+      <div id="mark-{{mark.place}}" class="mark" data-for="mark in marks"
+           style="transform: translateX({{mark.x}}rem); opacity: {{mark.opacity}}"></div>
+      <div id="ring" class="ring" style="transform: scale({{ring_size}})">
+        <div class="glow" style="opacity: {{ring_glow}}"></div></div>
+    </div>
+    <p id="verdict" class="verdict {{verdict.name}}" data-for="verdict in verdicts"><span>{{text('fight.', verdict.name)}}</span></p>
+
     <div class="enemy-info">
       <div class="line"><span data-l10n="fight.health"></span>
         <span id="enemy-health">{{enemy_health}} / {{most_enemy_health}}</span></div>
@@ -49,14 +58,21 @@
       <div class="line"><span data-l10n="fight.health"></span>
         <span id="player-health">{{player_health}} / {{most_player_health}}</span></div>
       <div class="bar"><div id="player-bar" class="fill" style="width: {{player_percent}}%"></div></div>
+      <div class="line"><span data-l10n="fight.block"></span>
+        <span id="block" class="block" data-class-on="block > 0">{{block}}</span></div>
       <div class="line"><span data-l10n="fight.energy"></span>
         <div class="lights">
           <div class="light" data-class-on="energy >= 1"></div>
           <div class="light" data-class-on="energy >= 2"></div>
           <div class="light" data-class-on="energy >= 3"></div>
         </div></div>
-      <div class="line"><span data-l10n="fight.block"></span>
-        <span id="block" class="block" data-class-on="block > 0">{{block}}</span></div>
+      <p class="overdrive-name" data-l10n="fight.overdrive_lamps"></p>
+      <div class="lights">
+        <div class="lamp" data-class-on="lamps >= 1"></div>
+        <div class="lamp" data-class-on="lamps >= 2"></div>
+        <div class="lamp" data-class-on="lamps >= 3"></div>
+        <div class="lamp" data-class-on="lamps >= 4"></div>
+      </div>
       <div class="numbers at-player">
         <div class="number" data-for="hit in hits_on_player">
           <p id="player-hit" data-if="hit.shows && hit.damage > 0">{{text('fight.hit', hit.damage)}}</p>
@@ -65,15 +81,17 @@
       </div>
     </div>
 
-    <div class="hand" data-class-full="cards > 5">
+    <div class="hand" data-class-full="cards > 5" data-class-crowded="cards > 6" data-class-sure="next_on_beat">
       <div class="place" data-for="card in hand" data-class-chosen="card.chosen" data-class-taken="card.taken"
            style="transform: translateY({{card.drop}}rem) rotate({{card.angle}}deg)">
         <button id="card-{{card.place}}" class="card {{card.kind}} {{card.id}}" data-class-costly="card.costly"
                 disabled="{{card.locked}}" data-on-press="press_card(card.place)">
           <div class="cost">{{card.energy}}</div>
           <div class="picture"><div class="shape a"></div><div class="shape b"></div></div>
-          <div class="name" data-l10n="card.{{card.id}}.name"></div>
-          <div class="effect">{{text('card.', card.id, '.effect', card.amount)}}</div>
+          <div id="name-{{card.place}}" class="name" data-l10n="card.{{card.id}}.name"></div>
+          <div id="effect-{{card.place}}" class="effect">{{text('card.', card.id, '.effect', card.amount)}}</div>
+          <div id="bonus-{{card.place}}" class="bonus"><span data-l10n="fight.bonus"></span>
+            <b>{{text('card.', card.id, '.bonus', card.bonus)}}</b></div>
           <div class="reach"></div>
         </button>
       </div>

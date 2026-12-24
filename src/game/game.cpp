@@ -1,18 +1,16 @@
 #include "game/game.hpp"
 
+#include "game/audio.hpp"
 #include "game/fight_screen.hpp"
+#include "game/library_host.hpp"
 #include "game/screen.hpp"
 #include "game/title_screen.hpp"
-#include "rakit_audio.h"
-#include "rakit_audio_desktop.h"
 #include "rakit_ui.h"
 #include "rakit_ui_desktop.h"
 
 #include <cstddef>
 #include <format>
-#include <functional>
 #include <memory>
-#include <new>
 #include <optional>
 #include <span>
 #include <string>
@@ -22,32 +20,6 @@
 
 namespace insert_beat::game {
 
-namespace {
-
-// The two libraries have the same allocator interface with their own type for
-// the memory tag.
-template <class Tag>
-void* allocate(void* /*user_data*/, std::size_t size, std::size_t alignment, Tag /*tag*/) {
-    return ::operator new(size, std::align_val_t{alignment}, std::nothrow);
-}
-
-template <class Tag>
-void deallocate(void* /*user_data*/, void* memory, std::size_t /*size*/, std::size_t alignment,
-                Tag /*tag*/) {
-    ::operator delete(memory, std::align_val_t{alignment});
-}
-
-// Both libraries have the same fields in their diagnostics. The user data is
-// the log of the game.
-template <class Diagnostic> void report(void* user_data, const Diagnostic* diagnostic) {
-    const auto& log = *static_cast<const std::function<void(std::string_view)>*>(user_data);
-    log(std::format("{}:{}:{}: {}", std::string_view(diagnostic->file, diagnostic->file_length),
-                    diagnostic->line, diagnostic->column,
-                    std::string_view(diagnostic->message, diagnostic->message_length)));
-}
-
-} // namespace
-
 std::unique_ptr<Game> Game::create(GameOptions options) {
     std::unique_ptr<Game> game(new Game(std::move(options)));
     const bool ok = game->create_audio() && game->create_ui() &&
@@ -56,34 +28,14 @@ std::unique_ptr<Game> Game::create(GameOptions options) {
 }
 
 bool Game::create_audio() {
-    const std::string folder = options_.assets_folder + "audio";
-    rkau_desktop_files* files = nullptr;
-    if (rkau_desktop_files_create(folder.data(), folder.size(), &files) != RKAU_OK) {
-        return fail("cannot make the audio files interface");
-    }
-    audio_files_.reset(files);
-
-    rkau_context_desc desc{};
-    desc.struct_size = sizeof(desc);
-    desc.version = RKAU_VERSION;
-    desc.sample_rate = options_.sample_rate;
-    desc.channel_count = options_.channel_count;
-    desc.allocator.allocate = allocate;
-    desc.allocator.deallocate = deallocate;
-    desc.diagnostics.user_data = &options_.log;
-    desc.diagnostics.report = report;
-    rkau_context* context = nullptr;
-    if (rkau_desktop_files_get_interface(files, &desc.files) != RKAU_OK ||
-        rkau_context_create(&desc, &context) != RKAU_OK) {
-        return fail("cannot make the audio context");
-    }
-    audio_.reset(context);
-
-    constexpr std::string_view events = "events.toml";
-    if (rkau_event_file_load(context, events.data(), events.size()) != RKAU_OK) {
-        return fail("cannot load the sound events");
-    }
-    return true;
+    audio_ = Audio::create({
+        .folder = options_.assets_folder + "audio",
+        .sample_rate = options_.sample_rate,
+        .channel_count = options_.channel_count,
+        .clock = options_.clock,
+        .log = options_.log,
+    });
+    return audio_ != nullptr;
 }
 
 bool Game::load_texts(const rkui_file_interface& files) {
@@ -141,8 +93,13 @@ bool Game::open_title() {
 
 bool Game::open_fight() {
     screen_.reset();
-    screen_ = FightScreen::create(ui(), options_.assets_folder, options_.seed++);
-    return screen_ != nullptr || fail("cannot load the fight");
+    screen_ = FightScreen::create(ui(), *audio_, options_.assets_folder, options_.seed++);
+    if (screen_ == nullptr) {
+        return fail("cannot load the fight");
+    }
+    // After the files of the screen, so that they do not make the start late.
+    audio_->start_fight_music();
+    return true;
 }
 
 bool Game::change_screen() {
@@ -153,6 +110,7 @@ bool Game::change_screen() {
     case Choice::fight:
         return open_fight();
     case Choice::title:
+        audio_->stop_music();
         return open_title();
     }
     return true;
@@ -160,18 +118,7 @@ bool Game::change_screen() {
 
 // A sound name in a style sheet is the name of a sound event.
 void Game::on_sound(void* user_data, const rkui_sound* sound) {
-    const auto& game = *static_cast<const Game*>(user_data);
-    rkau_event_id event = 0;
-    rkau_result result = rkau_event_find(game.audio(), sound->name, sound->name_length, &event);
-    if (result == RKAU_OK) {
-        result = rkau_event_play(game.audio(), event, nullptr);
-    }
-    // With no audio device no sound ends, so the pool gets full. The player
-    // hears nothing there, so a sound that does not start is no problem.
-    if (result != RKAU_OK && result != RKAU_ERROR_POOL_FULL) {
-        game.options_.log(std::format("cannot play the sound {}",
-                                      std::string_view(sound->name, sound->name_length)));
-    }
+    static_cast<const Game*>(user_data)->audio_->play({sound->name, sound->name_length});
 }
 
 // The game has one language, so it does not read the language of the UI.
@@ -221,7 +168,7 @@ bool Game::update(float width, float height, float delta_time) {
     if (rkui_set_viewport(ui(), &viewport) != RKUI_OK || !screen_->update(delta_time)) {
         return fail("cannot update the UI");
     }
-    if (rkau_context_update(audio(), delta_time) != RKAU_OK) {
+    if (!audio_->update(delta_time)) {
         return fail("cannot update the audio");
     }
     return true;

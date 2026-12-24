@@ -31,7 +31,22 @@ struct FightState {
     EnemyAction next_action;
     // The card that the enemy took. It is in no pile until it comes back.
     std::optional<Card> held_card;
+    // The cards on the beat in a row. The fourth one is an overdrive, and the
+    // lamps start again, so there are at most 3.
+    int lamps = 0;
+    // The next card counts as on the beat, also when its press is not.
+    bool next_on_beat = false;
     Outcome outcome = Outcome::open;
+};
+
+// What a card did.
+struct PlayedCard {
+    Card card;
+    // It counted as on the beat, from its press or from the card before it.
+    bool on_beat = false;
+    bool overdrive = false;
+    // The health that the enemy lost.
+    int damage = 0;
 };
 
 // What the enemy did after the player ended the turn.
@@ -50,10 +65,11 @@ class Fight {
     // seed and the same moves give the same fight on each computer.
     explicit Fight(std::uint64_t seed, std::span<const PackRow> pack = start_pack);
 
-    // Plays the card at this place in the hand (from 0). Gives false, and changes
-    // nothing, when there is no such card, when it costs more than the energy that
-    // is left, or when the fight is over.
-    bool play(std::size_t place);
+    // Plays the card at this place in the hand (from 0). `on_beat` tells if the
+    // player pressed on the beat. Gives nothing, and changes nothing, when there
+    // is no such card, when it costs more than the energy that is left, or when
+    // the fight is over.
+    std::optional<PlayedCard> play(std::size_t place, bool on_beat);
 
     // Puts the hand away, does the action of the enemy, and starts the next turn
     // of the player. Gives nothing, and changes nothing, when the fight is over.
@@ -63,6 +79,8 @@ class Fight {
 
   private:
     void start_turn();
+    // Moves cards from the draw pile to the hand.
+    void draw(int cards);
 
     FightState state_;
     // The player draws from the end.

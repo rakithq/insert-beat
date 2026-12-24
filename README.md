@@ -9,11 +9,11 @@ interactive music) together in a real game.
 
 ![The title screen: a pink neon sign with the name of the game, and the buttons Play, Settings and Quit](docs/images/title-screen.png)
 
-> **Status: in work.** You can play one full fight against the claw machine. The
-> beat has no effect yet, and there is no music. See
+> **Status: in work.** You can play one full fight against the claw machine, with
+> music, and your cards are stronger on the beat. See
 > [the game design](docs/specs/game-design.md) for the plan.
 
-![The first fight: a claw machine with angry eyes, the health of both sides, the next action of the machine and a hand of five cards](docs/images/fight.png)
+![The first fight: a claw machine with angry eyes, the health of both sides, the ring that shows the beat, four lamps and a hand of cards with their bonus for the beat](docs/images/fight.png)
 
 ## Build and play
 
@@ -48,6 +48,21 @@ build/release/game/insert-beat
 In a fight, the first press on a card chooses it, and the second press plays it.
 "End turn" needs one press.
 
+### Play on the beat
+
+- Marks run to the ring from both sides. They reach it exactly on the beat that
+  you hear.
+- Take as much time as you want to choose a card. Only the press that plays the
+  card counts. It is on the beat when it is at most 0.1 seconds early or late, and
+  the card then gets the bonus in its yellow box.
+- Each card on the beat in a row lights a lamp, and each lamp adds instruments to
+  the music. The fourth card is an **overdrive**: its bonus counts twice. A miss
+  turns all lamps off.
+
+The game reads the exact time of the press from SDL3, so the frame rate does not
+matter, and it includes the delay of the audio device. With no audio device there
+is no beat, but you can still play and win.
+
 These options are for tests and pictures:
 
 | Option | What it does |
@@ -62,9 +77,9 @@ These options are for tests and pictures:
 | Folder | What it has |
 | --- | --- |
 | [src/rules](src/rules) | The rules of the fight. They use only the C++ standard library. `scripts/check-rules-includes.sh` checks this. |
-| [src/game](src/game) | The screens and the sounds, with no window and no audio device |
+| [src/game](src/game) | The screens, the music and the beat, with no window and no audio device |
 | [src/app](src/app) | The program: window, input, GPU and audio device |
-| [assets](assets) | HTML, CSS, fonts and sounds, and all texts of the game in [text/en.txt](assets/text/en.txt) |
+| [assets](assets) | HTML, CSS, fonts, music and sounds, and all texts of the game in [text/en.txt](assets/text/en.txt) |
 | [tests](tests) | The tests, which use the real screens and sounds |
 
 `cmake --workflow --preset rules` builds and tests only the rules. It needs no
