@@ -194,8 +194,11 @@ class PlayedGame {
     // All samples since the start, for two speakers.
     [[nodiscard]] const std::vector<float>& sound() const { return sound_; }
 
-    // NOLINTNEXTLINE(*-non-private-member-variables-in-classes): tests look at it.
+    // NOLINTBEGIN(misc-non-private-member-variables-in-classes): tests look at it.
+    // NOLINTBEGIN(cppcoreguidelines-non-private-member-variables-in-classes): the same.
     TestGame game;
+    // NOLINTEND(cppcoreguidelines-non-private-member-variables-in-classes)
+    // NOLINTEND(misc-non-private-member-variables-in-classes)
 
   private:
     static std::uint64_t read_clock(void* user_data) {

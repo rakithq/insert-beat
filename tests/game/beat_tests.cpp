@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdlib>
@@ -12,6 +13,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 using insert_beat::test::PlayedGame;
@@ -179,7 +181,11 @@ TEST_CASE("each kind of card has its sound") {
 namespace {
 
 int number_in(const std::string& text) {
-    return std::atoi(text.c_str()); // NOLINT(bugprone-unchecked-string-to-number-conversion)
+    int number = 0;
+    const std::from_chars_result result =
+        std::from_chars(text.data(), text.data() + text.size(), number);
+    CHECK(result.ec == std::errc{});
+    return number;
 }
 
 // Watches the numbers over the enemy. The sum of all numbers must be the health
