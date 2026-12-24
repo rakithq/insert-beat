@@ -8,7 +8,7 @@ function(insert_beat_add_test name)
 endfunction()
 
 insert_beat_add_test(insert_beat_rules_tests
-    SOURCES rules/random_tests.cpp
+    SOURCES rules/fight_tests.cpp rules/random_tests.cpp
     LIBRARIES insert_beat_rules)
 
 if(UNIX)
