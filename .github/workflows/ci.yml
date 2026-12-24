@@ -1,0 +1,201 @@
+name: CI
+
+on:
+  # A feature branch gets its checks from its pull request (a draft is enough),
+  # so that each commit runs once.
+  push:
+    branches: [develop, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
+
+jobs:
+  game:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux GCC (sanitizers)
+            os: ubuntu-24.04
+            cc: gcc-14
+            cxx: g++-14
+            preset: ci-sanitize
+          # Clang 19 is the first Clang that can use std::expected from
+          # libstdc++. This job also runs clang-tidy.
+          - name: Linux Clang (sanitizers, clang-tidy)
+            os: ubuntu-24.04
+            cc: clang-19
+            cxx: clang++-19
+            preset: ci-sanitize
+            clang-tidy: true
+          # This job also runs the game itself.
+          - name: Linux GCC (release)
+            os: ubuntu-24.04
+            cc: gcc-14
+            cxx: g++-14
+            preset: ci-release
+            run-game: true
+          - name: Windows MSVC (address sanitizer)
+            os: windows-2025
+            cc: cl
+            cxx: cl
+            preset: ci-sanitize-msvc
+          - name: Windows MSVC (release)
+            os: windows-2025
+            cc: cl
+            cxx: cl
+            preset: ci-release
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      SDL_TAG: release-3.4.20
+    steps:
+      - uses: actions/checkout@v7
+
+      # SDL3 needs the headers of X11 for a window.
+      - name: Install Ninja, the compiler and the X11 headers (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        run: |
+          missing="libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev"
+          command -v ninja >/dev/null || missing="$missing ninja-build"
+          command -v "$CC" >/dev/null || missing="$missing $CC"
+          sh scripts/install-packages.sh $missing
+
+      - name: Set up MSVC environment (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "Visual Studio with C++ tools not found" }
+          $vcvars = Join-Path $vs "VC\Auxiliary\Build\vcvars64.bat"
+          cmd /c "`"$vcvars`" >nul && set" | ForEach-Object {
+            if ($_ -match '^([^=]+)=(.*)$') { "$($matches[1])=$($matches[2])" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8 }
+          }
+
+      # find_package(SDL3) looks in SDL3_ROOT. actions/cache does not accept
+      # a path with "..", so it is not next to the checkout.
+      - name: Set the SDL3 folder
+        shell: bash
+        run: echo "SDL3_ROOT=$RUNNER_TEMP/sdl3" >> "$GITHUB_ENV"
+
+      # The runners have no SDL3 package, so build the pinned release once and
+      # keep it in the cache.
+      - name: Cache SDL3
+        id: sdl3-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.SDL3_ROOT }}
+          key: sdl3-x11-${{ env.SDL_TAG }}-${{ matrix.os }}-${{ matrix.cc }}
+
+      - name: Build SDL3
+        if: steps.sdl3-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          git clone --depth 1 --branch "$SDL_TAG" https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/SDL"
+          cmake -S "$RUNNER_TEMP/SDL" -B "$RUNNER_TEMP/SDL/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$SDL3_ROOT" \
+            -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          cmake --build "$RUNNER_TEMP/SDL/build"
+          cmake --install "$RUNNER_TEMP/SDL/build"
+
+      # ccache cannot keep the files of MSVC debug builds that use /Zi.
+      - name: Use the compiler cache
+        if: runner.os != 'Windows'
+        uses: ./.github/actions/compiler-cache
+        with:
+          key: ${{ matrix.preset }}-${{ matrix.os }}-${{ matrix.cc }}
+
+      - name: Configure, build and test
+        run: cmake --workflow --preset ${{ matrix.preset }}
+
+      # The runner has no GPU and no audio device: Mesa draws on the CPU, and SDL3
+      # has a dummy audio driver. The Windows runner has no driver for Vulkan, so
+      # there the tests are all that runs.
+      - name: Install a screen and a Vulkan driver
+        if: matrix.run-game
+        timeout-minutes: 10
+        run: sh scripts/install-packages.sh xvfb mesa-vulkan-drivers
+
+      - name: Run the game
+        if: matrix.run-game
+        timeout-minutes: 5
+        env:
+          SDL_AUDIO_DRIVER: dummy
+        run: |
+          mkdir -p screenshots
+          cd build/${{ matrix.preset }}/game
+          xvfb-run -a -s "-screen 0 1280x720x24" ./insert-beat --frames 60 >game.log 2>&1 || status=$?
+          cat game.log
+          # The game also runs with no sound, but here the audio device must open.
+          if [ "${status:-0}" -ne 0 ] || grep -q "no sound" game.log; then exit 1; fi
+          xvfb-run -a -s "-screen 0 1280x720x24" ./insert-beat --screenshot "$GITHUB_WORKSPACE/screenshots/title-screen-linux.png"
+
+      - name: Upload the screenshot
+        if: matrix.run-game
+        uses: actions/upload-artifact@v7
+        with:
+          name: title-screen-linux
+          path: screenshots/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Install clang-tidy
+        if: matrix.clang-tidy
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --quiet -r scripts/tools-requirements.txt
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+
+      - name: clang-tidy
+        if: matrix.clang-tidy
+        run: sh scripts/run-clang-tidy.sh build/${{ matrix.preset }}
+
+  # This runner has no SDL3, and the build downloads no library: when the rules
+  # use another part of the game, the build fails.
+  rules:
+    name: Rules alone (no SDL3, UI or audio)
+    runs-on: ubuntu-24.04
+    env:
+      CC: gcc-14
+      CXX: g++-14
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the includes of the rules
+        run: sh scripts/check-rules-includes.sh
+
+      - name: Install Ninja and the compiler
+        timeout-minutes: 10
+        run: |
+          missing=""
+          command -v ninja >/dev/null || missing="$missing ninja-build"
+          command -v "$CC" >/dev/null || missing="$missing $CC"
+          if [ -n "$missing" ]; then sh scripts/install-packages.sh $missing; fi
+
+      - name: Configure, build and test
+        run: cmake --workflow --preset ci-rules
+
+  format:
+    name: Format (clang-format)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install clang-format
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --quiet -r scripts/tools-requirements.txt
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+
+      - name: Check format
+        run: sh scripts/check-format.sh
