@@ -20,11 +20,13 @@ struct Enemy {
 
 namespace enemies {
 
-inline constexpr std::array<EnemyAction, 3> claw_machine_actions{{
-    {.damage = 7},
-    {.damage = 5, .grab = true},
-    {.damage = 9},
-}};
+inline constexpr std::array<EnemyAction, 3> claw_machine_actions{
+    {
+        {.damage = 7},
+        {.damage = 5, .grab = true},
+        {.damage = 9},
+    },
+};
 
 inline constexpr Enemy claw_machine{.health = 50, .actions = claw_machine_actions};
 

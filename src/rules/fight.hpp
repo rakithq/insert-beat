@@ -34,8 +34,7 @@ struct FightState {
     Outcome outcome = Outcome::open;
 };
 
-// What the enemy did after the player ended the turn, for a screen that shows it
-// in steps.
+// What the enemy did after the player ended the turn.
 struct EnemyTurn {
     // The health that the player lost. 0: the block stopped all damage.
     int damage = 0;

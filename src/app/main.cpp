@@ -26,8 +26,8 @@ bool run(const Options& options) {
     if (gpu == nullptr) {
         return fail("cannot start the GPU (the game needs a driver for Vulkan)");
     }
-    return options.screenshot.empty() ? run_window(gpu.get(), options.frames)
-                                      : save_screenshot(gpu.get(), options.screenshot);
+    return options.screenshot.empty() ? run_window(gpu.get(), options)
+                                      : save_screenshot(gpu.get(), options);
 }
 
 } // namespace
@@ -37,7 +37,8 @@ int main(int argc, char* argv[]) {
     const std::optional<Options> options =
         read_options(arguments.empty() ? arguments : arguments.subspan(1));
     if (!options) {
-        write_log("usage: insert-beat [--frames NUMBER | --screenshot FILE.png]");
+        write_log("usage: insert-beat [--fight] [--seed NUMBER] "
+                  "[--frames NUMBER | --screenshot FILE.png]");
         return 2;
     }
     const bool ok = run(*options);

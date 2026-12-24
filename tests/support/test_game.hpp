@@ -20,13 +20,21 @@ namespace insert_beat::test {
 using insert_beat::game::Game;
 using insert_beat::game::GameOptions;
 
+struct TestGameOptions {
+    std::string assets_folder = INSERT_BEAT_ASSETS;
+    std::uint64_t seed = 0;
+    bool start_with_fight = false;
+};
+
 struct TestGame {
     std::vector<std::string> problems;
     std::unique_ptr<Game> game;
 
-    explicit TestGame(std::string assets_folder = INSERT_BEAT_ASSETS) {
+    explicit TestGame(TestGameOptions test = {}) {
         GameOptions options;
-        options.assets_folder = std::move(assets_folder);
+        options.assets_folder = std::move(test.assets_folder);
+        options.seed = test.seed;
+        options.start_with_fight = test.start_with_fight;
         options.log = [this](std::string_view problem) {
             std::printf("%.*s\n", static_cast<int>(problem.size()), problem.data());
             problems.emplace_back(problem);
@@ -48,6 +56,14 @@ struct TestGame {
 
     [[nodiscard]] bool shows(std::string_view id) const { return find(id) != 0; }
 
+    // The number of elements that the CSS selector finds, for example ".card".
+    [[nodiscard]] int count(std::string_view selector) const {
+        std::size_t found = 0;
+        CHECK(rkui_document_query_selector_all(game->ui(), game->screen(), selector.data(),
+                                               selector.size(), nullptr, 0, &found) == RKUI_OK);
+        return static_cast<int>(found);
+    }
+
     struct Point {
         float x;
         float y;
@@ -67,16 +83,25 @@ struct TestGame {
     }
 
     [[nodiscard]] std::string text_of(std::string_view id) const {
-        std::array<char, 128> text{};
+        std::array<char, 512> text{};
         std::size_t length = 0;
         CHECK(rkui_element_get_text(game->ui(), find(id), text.data(), text.size(), &length) ==
               RKUI_OK);
-        return {text.data(), length};
+        // The spaces of the HTML file, as the screen shows them.
+        std::string shown;
+        for (const char character : std::string_view(text.data(), length)) {
+            const bool space = character == ' ' || character == '\n';
+            if (!space) {
+                shown += character;
+            } else if (!shown.empty() && shown.back() != ' ') {
+                shown += ' ';
+            }
+        }
+        return shown.ends_with(' ') ? shown.substr(0, shown.size() - 1) : shown;
     }
 
-    [[nodiscard]] std::string background_of(std::string_view id) const {
-        constexpr std::string_view property = "background-color";
-        std::array<char, 64> value{};
+    [[nodiscard]] std::string style_of(std::string_view id, std::string_view property) const {
+        std::array<char, 128> value{};
         std::size_t length = 0;
         CHECK(rkui_element_get_computed_style(game->ui(), find(id), property.data(),
                                               property.size(), value.data(), value.size(),
@@ -97,10 +122,22 @@ struct TestGame {
     // The id of the element with the focus. Empty: no element has it.
     [[nodiscard]] std::string focus() const {
         rkui_element element = 0;
+        CHECK(rkui_get_focus(game->ui(), &element) == RKUI_OK);
+        return id_of(element);
+    }
+
+    // The id of the first element that the CSS selector finds, or empty.
+    [[nodiscard]] std::string first(std::string_view selector) const {
+        rkui_element element = 0;
+        CHECK(rkui_document_query_selector(game->ui(), game->screen(), selector.data(),
+                                           selector.size(), &element) == RKUI_OK);
+        return id_of(element);
+    }
+
+    [[nodiscard]] std::string id_of(rkui_element element) const {
         std::array<char, 32> id{};
         std::size_t length = 0;
         std::uint32_t found = 0;
-        CHECK(rkui_get_focus(game->ui(), &element) == RKUI_OK);
         if (element == 0 || rkui_element_get_attribute(game->ui(), element, "id", 2, id.data(),
                                                        id.size(), &length, &found) != RKUI_OK) {
             return {};
@@ -124,8 +161,10 @@ struct TestGame {
         return found;
     }
 
-    void click(std::string_view id) const {
-        point_at(id);
+    void click(std::string_view id) const { click_at(middle_of(id)); }
+
+    void click_at(Point point) const {
+        CHECK(rkui_pointer_move(game->ui(), point.x, point.y, nullptr) == RKUI_OK);
         button(true);
         button(false);
     }

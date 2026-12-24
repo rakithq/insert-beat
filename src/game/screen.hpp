@@ -13,6 +13,9 @@ namespace insert_beat::game {
 // A choice of the player that leaves a screen.
 enum class Choice : std::uint8_t { none, fight, title, quit };
 
+// A value of the UI at `data`. It is for screens and for the items of their lists.
+[[nodiscard]] rkui_binding make_binding(rkui_binding_type type, const void* data) noexcept;
+
 // A screen is one document of the UI with its data model and its functions. The
 // destructor takes all of them out of the UI.
 class Screen {
@@ -40,6 +43,8 @@ class Screen {
     void bind(std::string_view name, const std::int32_t* value);
     void bind(std::string_view name, const float* value);
     void bind(std::string_view name, const bool* value);
+    // The text ends with a zero.
+    void bind(std::string_view name, const char* value);
     void bind(std::string_view name, const rkui_list& list);
     void add_function(std::string_view name, rkui_function function, void* user_data);
 
@@ -61,7 +66,7 @@ class Screen {
     rkui_model model_ = 0;
     rkui_document document_ = 0;
     std::vector<std::string> functions_;
-    bool complete_ = true;
+    bool complete_;
     Choice choice_ = Choice::none;
 };
 

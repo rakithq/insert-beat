@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
-#include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -31,6 +31,10 @@ struct GameOptions {
     // The format of the audio device.
     std::uint32_t sample_rate = default_sample_rate;
     std::uint32_t channel_count = default_channel_count;
+    // The first fight gets this seed, and each fight after it the next number.
+    std::uint64_t seed = 0;
+    // Starts with a fight in place of the title screen.
+    bool start_with_fight = false;
     // Gets each problem, for example a warning about an asset.
     std::function<void(std::string_view)> log;
 };
@@ -39,7 +43,7 @@ struct GameOptions {
 // input and the time, and shows and plays the result.
 class Game {
   public:
-    // Loads the assets and shows the title screen. Gives null, after a call of
+    // Loads the assets and shows the first screen. Gives null, after a call of
     // `log`, when that fails.
     [[nodiscard]] static std::unique_ptr<Game> create(GameOptions options);
 
@@ -54,10 +58,14 @@ class Game {
     [[nodiscard]] bool update(float width, float height, float delta_time);
 
     // True after the player chose Quit.
-    [[nodiscard]] bool wants_quit() const noexcept { return screen_->choice() == Choice::quit; }
+    [[nodiscard]] bool wants_quit() const noexcept {
+        return screen_ != nullptr && screen_->choice() == Choice::quit;
+    }
 
     // The document of the screen that shows.
-    [[nodiscard]] rkui_document screen() const noexcept { return screen_->document(); }
+    [[nodiscard]] rkui_document screen() const noexcept {
+        return screen_ == nullptr ? 0 : screen_->document();
+    }
 
     // Takes the input and gives the draw list.
     [[nodiscard]] rkui_context* ui() const noexcept { return ui_.get(); }
@@ -79,6 +87,10 @@ class Game {
     [[nodiscard]] bool create_audio();
     [[nodiscard]] bool load_texts(const rkui_file_interface& files);
     [[nodiscard]] bool create_ui();
+    [[nodiscard]] bool open_title();
+    [[nodiscard]] bool open_fight();
+    // Opens the screen that the player chose.
+    [[nodiscard]] bool change_screen();
     [[nodiscard]] bool fail(std::string_view problem) const;
 
     // The user data of each callback is the game.
@@ -86,13 +98,18 @@ class Game {
     static rkui_result on_look_up_text(void* user_data, const char* key, std::size_t key_length,
                                        const char* language, std::size_t language_length,
                                        const char** out_text, std::size_t* out_text_length);
+    static void on_text(void* user_data, const rkui_call* call);
 
     GameOptions options_;
     // The contexts use the files until they are destroyed, so the files come
     // first.
     std::unique_ptr<rkau_desktop_files, Destroy> audio_files_;
     std::unique_ptr<rkau_context, Destroy> audio_;
-    std::optional<Texts> texts_;
+    Texts texts_;
+    // The UI reads the result of text() after the call.
+    std::string text_result_;
+    // The UI asks for a text again and again, but one report is enough.
+    std::set<std::string> missing_texts_;
     std::unique_ptr<rkui_context, Destroy> ui_;
     std::unique_ptr<Screen> screen_;
 };

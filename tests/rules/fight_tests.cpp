@@ -239,37 +239,47 @@ TEST_CASE("the grab also takes a card when the block stopped all of its damage")
 }
 
 TEST_CASE("each of the 5 places can lose its card to the grab") {
-    std::array<int, 5> taken{};
+    std::vector<int> taken(5);
     for (std::uint64_t seed = 0; seed < 100; ++seed) {
         Fight fight(seed);
         const EnemyTurn grab = end_the_turn_of_the_grab(fight);
-        REQUIRE(grab.taken.has_value() && *grab.taken < 5);
-        ++taken[*grab.taken];
+        const std::size_t place = grab.taken.value_or(5);
+        REQUIRE(place < 5);
+        ++taken[place];
     }
     for (const int times : taken) {
         CHECK(times > 0);
     }
 }
 
+namespace {
+
+// The new cards of the next two turns. The player plays one card in each turn.
+std::vector<Card> draw_two_hands(Fight& fight) {
+    std::vector<Card> seen;
+    for (const int cards_left : {5, 0}) {
+        const FightState& state = fight.state();
+        CHECK(state.cards_left == cards_left);
+        // The new cards are the first 5: a card that comes back is the last.
+        const std::ptrdiff_t drawn = state.held_card ? 4 : 5;
+        seen.insert(seen.end(), state.hand.begin(), state.hand.begin() + drawn);
+        if (state.held_card) {
+            seen.push_back(*state.held_card);
+        }
+        fight.play(0);
+        CHECK(fight.end_turn().has_value());
+    }
+    return seen;
+}
+
+} // namespace
+
 // With 10 cards and 5 in a turn, two turns show each card one time.
 TEST_CASE("the used cards are mixed again, and no card gets lost or doubled") {
     for (std::uint64_t seed = 0; seed < 20; ++seed) {
         Fight fight(seed);
         for (int rounds = 0; rounds < 3; ++rounds) {
-            std::vector<Card> seen;
-            for (int turns = 0; turns < 2; ++turns) {
-                const FightState& state = fight.state();
-                // The first 5 are the new cards: a card that comes back is the last.
-                const std::size_t drawn = state.held_card ? 4 : 5;
-                seen.insert(seen.end(), state.hand.begin(),
-                            state.hand.begin() + static_cast<std::ptrdiff_t>(drawn));
-                if (state.held_card) {
-                    seen.push_back(*state.held_card);
-                }
-                CHECK(state.cards_left == (turns == 0 ? 5 : 0));
-                fight.play(0);
-                REQUIRE(fight.end_turn().has_value());
-            }
+            const std::vector<Card> seen = draw_two_hands(fight);
             CHECK(seen.size() == 10);
             CHECK(count(seen, "quick_jab") == 5);
             CHECK(count(seen, "coin_shield") == 4);

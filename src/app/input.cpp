@@ -26,6 +26,15 @@ void send_key(rkui_context* ui, const SDL_KeyboardEvent& event) noexcept {
     case SDLK_DOWN:
         rkui_navigate(ui, RKUI_NAV_DOWN, nullptr);
         break;
+    case SDLK_LEFT:
+        rkui_navigate(ui, RKUI_NAV_LEFT, nullptr);
+        break;
+    case SDLK_RIGHT:
+        rkui_navigate(ui, RKUI_NAV_RIGHT, nullptr);
+        break;
+    case SDLK_ESCAPE:
+        rkui_back(ui, nullptr);
+        break;
     case SDLK_TAB:
         rkui_navigate(ui, (event.mod & SDL_KMOD_SHIFT) != 0 ? RKUI_NAV_PREVIOUS : RKUI_NAV_NEXT,
                       nullptr);
@@ -49,6 +58,15 @@ void send_gamepad_button(rkui_context* ui, const SDL_GamepadButtonEvent& event) 
         break;
     case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
         rkui_navigate(ui, RKUI_NAV_DOWN, nullptr);
+        break;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+        rkui_navigate(ui, RKUI_NAV_LEFT, nullptr);
+        break;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+        rkui_navigate(ui, RKUI_NAV_RIGHT, nullptr);
+        break;
+    case SDL_GAMEPAD_BUTTON_EAST:
+        rkui_back(ui, nullptr);
         break;
     default:
         break;

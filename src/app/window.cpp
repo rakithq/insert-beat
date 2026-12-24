@@ -3,6 +3,7 @@
 #include "app/frame.hpp"
 #include "app/input.hpp"
 #include "app/log.hpp"
+#include "app/options.hpp"
 #include "app/sdl_handles.hpp"
 #include "game/game.hpp"
 #include "rakit_audio.h"
@@ -97,7 +98,7 @@ AudioDevice open_audio(const game::Game& game, Uint32 sample_rate, Uint32 channe
 
 } // namespace
 
-bool run_window(SDL_GPUDevice* gpu, int frames) {
+bool run_window(SDL_GPUDevice* gpu, const Options& options) {
     constexpr int width = 1280;
     constexpr int height = 720;
     const Window window(SDL_CreateWindow("Insert Beat", width, height,
@@ -121,7 +122,7 @@ bool run_window(SDL_GPUDevice* gpu, int frames) {
         sample_rate = game::default_sample_rate;
         channel_count = game::default_channel_count;
     }
-    const std::unique_ptr<game::Game> game = create_game(made, sample_rate, channel_count);
+    const std::unique_ptr<game::Game> game = create_game(made, sample_rate, channel_count, options);
     if (game == nullptr) {
         return false;
     }
@@ -131,7 +132,7 @@ bool run_window(SDL_GPUDevice* gpu, int frames) {
     int drawn = 0;
     Uint64 last = SDL_GetTicksNS();
     while (handle_events(window.get(), *game) && !game->wants_quit() &&
-           (frames == 0 || drawn < frames)) {
+           (options.frames == 0 || drawn < options.frames)) {
         const Uint64 now = SDL_GetTicksNS();
         const float delta_time =
             static_cast<float>(now - last) / static_cast<float>(SDL_NS_PER_SECOND);
@@ -148,7 +149,7 @@ bool run_window(SDL_GPUDevice* gpu, int frames) {
             return false;
         }
     }
-    if (frames != 0) {
+    if (options.frames != 0) {
         write_log(std::format("drew {} frames with {}", drawn, SDL_GetGPUDeviceDriver(gpu)));
     }
     return true;

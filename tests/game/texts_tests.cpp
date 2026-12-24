@@ -10,57 +10,56 @@ using insert_beat::game::Texts;
 
 namespace {
 
-struct Problems {
-    std::vector<std::string> list;
-    Texts::Log log = [this](std::string_view problem) { list.emplace_back(problem); };
-};
+Texts::Log log_to(std::vector<std::string>& problems) {
+    return [&problems](std::string_view problem) { problems.emplace_back(problem); };
+}
 
 } // namespace
 
 TEST_CASE("a language file has a key and a text in each line") {
-    Problems problems;
+    std::vector<std::string> problems;
     const Texts texts("# The title screen\n"
                       "title.play = Play\n"
                       "\n"
                       "  title.quit=Quit the game  \n"
                       "sum = 1 + 1 = 2",
-                      problems.log);
+                      log_to(problems));
     CHECK(texts.find("title.play") == "Play");
     CHECK(texts.find("title.quit") == "Quit the game");
     CHECK(texts.find("sum") == "1 + 1 = 2");
-    CHECK(problems.list.empty());
+    CHECK(problems.empty());
 }
 
 // An editor on Windows can change the ends of the lines.
 TEST_CASE("a language file can have the line ends of Windows") {
-    Problems problems;
-    const Texts texts("a = one\r\n\r\nb = two\r\n", problems.log);
+    std::vector<std::string> problems;
+    const Texts texts("a = one\r\n\r\nb = two\r\n", log_to(problems));
     CHECK(texts.find("a") == "one");
     CHECK(texts.find("b") == "two");
-    CHECK(problems.list.empty());
+    CHECK(problems.empty());
 }
 
 TEST_CASE("a key that the file does not have gives no text") {
-    Problems problems;
-    const Texts texts("title.play = Play\n", problems.log);
+    std::vector<std::string> problems;
+    const Texts texts("title.play = Play\n", log_to(problems));
     CHECK(!texts.find("title").has_value());
     CHECK(!texts.find("").has_value());
     CHECK(texts.fill("no.such.key", {}) == "no.such.key");
 }
 
 TEST_CASE("a wrong line and a key that comes twice are reported with their line") {
-    Problems problems;
-    const Texts texts("a = one\nno text here\n = no key\na = two\n", problems.log);
-    REQUIRE(problems.list.size() == 3);
-    CHECK(problems.list[0].contains("line 2"));
-    CHECK(problems.list[1].contains("line 3"));
-    CHECK(problems.list[2].contains("line 4"));
+    std::vector<std::string> problems;
+    const Texts texts("a = one\nno text here\n = no key\na = two\n", log_to(problems));
+    REQUIRE(problems.size() == 3);
+    CHECK(problems[0].contains("line 2"));
+    CHECK(problems[1].contains("line 3"));
+    CHECK(problems[2].contains("line 4"));
     CHECK(texts.find("a") == "one");
 }
 
 TEST_CASE("numbers go to the {} marks of a text in their order") {
-    Problems problems;
-    const Texts texts("one = {} damage\ntwo = {} of {}\nnone = Quit\n", problems.log);
+    std::vector<std::string> problems;
+    const Texts texts("one = {} damage\ntwo = {} of {}\nnone = Quit\n", log_to(problems));
     CHECK(texts.fill("one", std::array{6}) == "6 damage");
     CHECK(texts.fill("two", std::array{34, 50}) == "34 of 50");
     // More marks than numbers, and more numbers than marks.

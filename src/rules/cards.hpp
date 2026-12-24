@@ -10,7 +10,7 @@ enum class CardKind : std::uint8_t { attack, defence, rhythm };
 
 struct Card {
     // The name of the card in the code and in the language files. It ends with a
-    // zero, so that the screen can use it as it is.
+    // zero.
     const char* id = "";
     CardKind kind = CardKind::attack;
     int energy = 0;
@@ -36,10 +36,12 @@ struct PackRow {
 };
 
 // The pack at the start of a game.
-inline constexpr std::array<PackRow, 3> start_pack{{
-    {.card = cards::quick_jab, .count = 5},
-    {.card = cards::coin_shield, .count = 4},
-    {.card = cards::metronome, .count = 1},
-}};
+inline constexpr std::array<PackRow, 3> start_pack{
+    {
+        {.card = cards::quick_jab, .count = 5},
+        {.card = cards::coin_shield, .count = 4},
+        {.card = cards::metronome, .count = 1},
+    },
+};
 
 } // namespace insert_beat::rules

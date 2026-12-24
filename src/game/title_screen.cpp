@@ -17,6 +17,12 @@ std::unique_ptr<Screen> TitleScreen::create(rkui_context* ui, const std::string&
 TitleScreen::TitleScreen(rkui_context* ui) : Screen(ui, "title") {
     bind("not_ready", &not_ready_);
     add_function(
+        "play",
+        [](void* screen, const rkui_call* /*call*/) {
+            static_cast<TitleScreen*>(screen)->choose(Choice::fight);
+        },
+        this);
+    add_function(
         "show_not_ready",
         [](void* screen, const rkui_call* /*call*/) {
             static_cast<TitleScreen*>(screen)->not_ready_ = true;

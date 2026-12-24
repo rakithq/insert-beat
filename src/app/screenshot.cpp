@@ -2,6 +2,7 @@
 
 #include "app/frame.hpp"
 #include "app/log.hpp"
+#include "app/options.hpp"
 #include "app/sdl_handles.hpp"
 #include "game/game.hpp"
 #include "rakit_ui.h"
@@ -90,7 +91,7 @@ class Picture {
 
 } // namespace
 
-bool save_screenshot(SDL_GPUDevice* gpu, const std::string& file) {
+bool save_screenshot(SDL_GPUDevice* gpu, const Options& options) {
     const Picture picture(gpu);
     rkui_sdl3_gpu_renderer* made = nullptr;
     if (!picture.valid() || rkui_sdl3_gpu_renderer_create(gpu, format, &made) != RKUI_OK) {
@@ -98,7 +99,7 @@ bool save_screenshot(SDL_GPUDevice* gpu, const std::string& file) {
     }
     const Renderer renderer(made);
     const std::unique_ptr<game::Game> game =
-        create_game(made, game::default_sample_rate, game::default_channel_count);
+        create_game(made, game::default_sample_rate, game::default_channel_count, options);
     if (game == nullptr ||
         !game->update(static_cast<float>(width), static_cast<float>(height), 0.0F)) {
         return false;
@@ -119,7 +120,7 @@ bool save_screenshot(SDL_GPUDevice* gpu, const std::string& file) {
     }
     const bool done = SDL_WaitForGPUFences(gpu, true, &fence, 1);
     SDL_ReleaseGPUFence(gpu, fence);
-    return (done && picture.save(file)) || fail("cannot save the picture");
+    return (done && picture.save(options.screenshot)) || fail("cannot save the picture");
 }
 
 } // namespace insert_beat::app

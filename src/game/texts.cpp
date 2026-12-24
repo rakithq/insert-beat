@@ -49,15 +49,12 @@ std::optional<std::string_view> Texts::find(std::string_view key) const {
 std::string Texts::fill(std::string_view key, std::span<const int> numbers) const {
     constexpr std::string_view mark = "{}";
     std::string text(find(key).value_or(key));
-    std::size_t from = 0;
     for (const int number : numbers) {
-        const std::size_t place = text.find(mark, from);
+        const std::size_t place = text.find(mark);
         if (place == std::string::npos) {
             break;
         }
-        const std::string digits = std::to_string(number);
-        text.replace(place, mark.size(), digits);
-        from = place + digits.size();
+        text.replace(place, mark.size(), std::to_string(number));
     }
     return text;
 }

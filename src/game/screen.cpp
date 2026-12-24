@@ -8,9 +8,7 @@
 
 namespace insert_beat::game {
 
-namespace {
-
-rkui_binding make_binding(rkui_binding_type type, const void* data) {
+rkui_binding make_binding(rkui_binding_type type, const void* data) noexcept {
     rkui_binding binding{};
     binding.struct_size = sizeof(binding);
     binding.type = type;
@@ -18,11 +16,8 @@ rkui_binding make_binding(rkui_binding_type type, const void* data) {
     return binding;
 }
 
-} // namespace
-
-Screen::Screen(rkui_context* ui, std::string_view model) : ui_(ui) {
-    complete_ = rkui_model_create(ui_, model.data(), model.size(), &model_) == RKUI_OK;
-}
+Screen::Screen(rkui_context* ui, std::string_view model)
+    : ui_(ui), complete_(rkui_model_create(ui, model.data(), model.size(), &model_) == RKUI_OK) {}
 
 Screen::~Screen() {
     rkui_document_unload(ui_, document_);
@@ -42,6 +37,10 @@ void Screen::bind(std::string_view name, const float* value) {
 
 void Screen::bind(std::string_view name, const bool* value) {
     bind(name, make_binding(RKUI_BINDING_BOOLEAN, value));
+}
+
+void Screen::bind(std::string_view name, const char* value) {
+    bind(name, make_binding(RKUI_BINDING_STRING, value));
 }
 
 void Screen::bind(std::string_view name, const rkui_list& list) {

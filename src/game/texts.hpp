@@ -16,6 +16,8 @@ class Texts {
   public:
     using Log = std::function<void(std::string_view)>;
 
+    // A language with no text.
+    Texts() = default;
     // Reads the content of a language file. `log` gets each line that is wrong.
     Texts(std::string_view file, const Log& log);
 

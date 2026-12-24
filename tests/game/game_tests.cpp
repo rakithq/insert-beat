@@ -2,6 +2,7 @@
 #include "rakit_ui.h"
 #include "test_game.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -18,7 +19,7 @@ TEST_CASE("the title screen loads with no warning about its assets") {
 }
 
 TEST_CASE("a game with no assets does not start and tells the cause") {
-    const TestGame title(INSERT_BEAT_ASSETS "no-such-folder/");
+    const TestGame title({.assets_folder = INSERT_BEAT_ASSETS "no-such-folder/"});
     CHECK(title.game == nullptr);
     CHECK(!title.problems.empty());
 }
@@ -27,7 +28,6 @@ TEST_CASE("only Quit ends the game") {
     TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
-    title.click("play");
     title.click("settings");
     CHECK(!title.game->wants_quit());
     title.click("quit");
@@ -36,17 +36,15 @@ TEST_CASE("only Quit ends the game") {
     CHECK(title.problems.empty());
 }
 
-TEST_CASE("Play and Settings tell that they are not ready yet") {
-    for (const std::string_view choice : {"play", "settings"}) {
-        TestGame title;
-        REQUIRE(title.game != nullptr);
-        REQUIRE(title.update());
-        CHECK(!title.shows("notice"));
-        title.click(choice);
-        REQUIRE(title.update());
-        CHECK(title.shows("notice"));
-        CHECK(title.problems.empty());
-    }
+TEST_CASE("Settings tells that it is not ready yet") {
+    TestGame title;
+    REQUIRE(title.game != nullptr);
+    REQUIRE(title.update());
+    CHECK(!title.shows("notice"));
+    title.click("settings");
+    REQUIRE(title.update());
+    CHECK(title.shows("notice"));
+    CHECK(title.problems.empty());
 }
 
 TEST_CASE("each button plays its sound when it goes down") {
@@ -84,7 +82,7 @@ TEST_CASE("many presses give no problem on a computer with no audio device") {
     TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
-    title.point_at("play");
+    title.point_at("settings");
     for (int presses = 0; presses < 300; ++presses) {
         title.button(true);
         title.button(false);
@@ -111,7 +109,7 @@ TEST_CASE("the notice does not cover the buttons in a narrow window") {
         TestGame title;
         REQUIRE(title.game != nullptr);
         REQUIRE(title.update(960.0F, height));
-        title.click("play");
+        title.click("settings");
         REQUIRE(title.update(960.0F, height));
         const rkui_rect quit = title.box_of("quit");
         CHECK(quit.y + quit.height <= title.box_of("notice").y);
@@ -122,10 +120,12 @@ TEST_CASE("the notice does not cover the buttons in a narrow window") {
 
 namespace {
 
-// A copy of the assets with another language file.
-std::string assets_with_texts(std::string_view texts) {
+// A copy of the assets with another language file. Each test needs its own
+// folder, because the tests can run at the same time. The folder is in the build
+// directory, so another build does not use it too.
+std::string assets_with_texts(std::string_view name, std::string_view texts) {
     namespace fs = std::filesystem;
-    const fs::path folder = fs::temp_directory_path() / "insert-beat-tests" / "texts";
+    const fs::path folder = fs::path(INSERT_BEAT_TEST_FILES) / name;
     fs::remove_all(folder);
     fs::create_directories(folder);
     fs::copy(INSERT_BEAT_ASSETS, folder, fs::copy_options::recursive);
@@ -136,7 +136,10 @@ std::string assets_with_texts(std::string_view texts) {
 } // namespace
 
 TEST_CASE("the texts come from the language file, and a missing key shows itself and is reported") {
-    TestGame title(assets_with_texts("title.name = X\ntitle.play = Go\ntitle.settings = Y\n"));
+    TestGame title({
+        .assets_folder = assets_with_texts("missing-key",
+                                           "title.name = X\ntitle.play = Go\ntitle.settings = Y\n"),
+    });
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     CHECK(title.text_of("play") == "Go");
@@ -145,10 +148,24 @@ TEST_CASE("the texts come from the language file, and a missing key shows itself
     CHECK(title.problems.front().contains("title.quit"));
 }
 
+TEST_CASE("a missing text with numbers shows its key and is reported one time") {
+    const TestGame test({
+        .assets_folder = assets_with_texts("missing-numbers", "fight.hit = {}\n"),
+        .start_with_fight = true,
+    });
+    REQUIRE(test.game != nullptr);
+    REQUIRE(test.update());
+    REQUIRE(test.update());
+    CHECK(test.text_of("next") == "fight.next_damage");
+    CHECK(std::ranges::count_if(test.problems, [](const std::string& problem) {
+              return problem.contains("fight.next_damage");
+          }) == 1);
+}
+
 TEST_CASE("a game with no language file does not start and tells the cause") {
-    const std::string folder = assets_with_texts("");
+    const std::string folder = assets_with_texts("no-language-file", "");
     std::filesystem::remove(folder + "text/en.txt");
-    const TestGame title(folder);
+    const TestGame title({.assets_folder = folder});
     CHECK(title.game == nullptr);
     CHECK(!title.problems.empty());
 }
