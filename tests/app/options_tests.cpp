@@ -4,6 +4,7 @@
 #include <array>
 #include <optional>
 
+using insert_beat::app::keeps_settings;
 using insert_beat::app::Options;
 using insert_beat::app::read_options;
 
@@ -57,6 +58,19 @@ TEST_CASE("--fight starts with a fight, and options work together in each order"
 
 TEST_CASE("a picture and a number of frames do not go together") {
     CHECK(!read_options(std::array{"--screenshot", "a.png", "--frames", "5"}));
+}
+
+TEST_CASE("only a game that a person plays keeps its settings") {
+    Options options;
+    CHECK(keeps_settings(options));
+    options.fight = true;
+    options.seed = 7;
+    CHECK(keeps_settings(options));
+    options.frames = 5;
+    CHECK(!keeps_settings(options));
+    options.frames = 0;
+    options.screenshot = "a.png";
+    CHECK(!keeps_settings(options));
 }
 
 TEST_CASE("other arguments are not valid") {

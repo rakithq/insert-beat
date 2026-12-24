@@ -2,6 +2,7 @@
 #pragma once
 
 #include "game/game.hpp"
+#include "game/settings.hpp"
 #include "rakit_audio.h"
 #include "rakit_audio_debug.h"
 #include "rakit_test.hpp"
@@ -11,6 +12,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -20,6 +22,7 @@ namespace insert_beat::test {
 
 using insert_beat::game::Game;
 using insert_beat::game::GameOptions;
+using insert_beat::game::Settings;
 
 struct TestGameOptions {
     std::string assets_folder = INSERT_BEAT_ASSETS;
@@ -27,10 +30,14 @@ struct TestGameOptions {
     bool start_with_fight = false;
     // All zero: there is no beat.
     rkau_clock clock{};
+    // Nothing: this is the first start.
+    std::optional<Settings> settings = Settings{};
 };
 
 struct TestGame {
     std::vector<std::string> problems;
+    // The settings of each save, in order.
+    std::vector<Settings> saved;
     std::unique_ptr<Game> game;
 
     explicit TestGame(TestGameOptions test = {}) {
@@ -39,6 +46,8 @@ struct TestGame {
         options.seed = test.seed;
         options.start_with_fight = test.start_with_fight;
         options.clock = test.clock;
+        options.settings = test.settings;
+        options.save_settings = [this](const Settings& settings) { saved.push_back(settings); };
         options.log = [this](std::string_view problem) {
             std::printf("%.*s\n", static_cast<int>(problem.size()), problem.data());
             problems.emplace_back(problem);

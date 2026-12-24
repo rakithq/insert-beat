@@ -19,9 +19,6 @@ class TitleScreen final : public Screen {
     explicit TitleScreen(rkui_context* ui);
 
     [[nodiscard]] std::string focus_target() const override { return "play"; }
-
-    // The player chose a part of the game that does not exist yet.
-    bool not_ready_ = false;
 };
 
 } // namespace insert_beat::game

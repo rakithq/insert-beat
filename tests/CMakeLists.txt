@@ -32,11 +32,13 @@ if(INSERT_BEAT_BUILD_GAME)
     # A debug build runs whole fights slowly.
     insert_beat_add_test(insert_beat_game_tests
         PARTS 4
-        SOURCES game/beat_tests.cpp game/fight_screen_tests.cpp game/game_tests.cpp
-                game/texts_tests.cpp
+        SOURCES game/beat_tests.cpp game/delay_test_screen_tests.cpp game/fight_screen_tests.cpp
+                game/game_tests.cpp
+                game/settings_screen_tests.cpp game/settings_tests.cpp
+                game/sound_delay_tests.cpp game/texts_tests.cpp
         LIBRARIES insert_beat_game)
     insert_beat_add_test(insert_beat_input_tests
-        SOURCES app/input_tests.cpp app/options_tests.cpp
+        SOURCES app/input_tests.cpp app/options_tests.cpp app/settings_file_tests.cpp
         LIBRARIES insert_beat_input insert_beat_game)
     foreach(test IN ITEMS insert_beat_game_tests insert_beat_input_tests)
         target_compile_definitions(${test} PRIVATE

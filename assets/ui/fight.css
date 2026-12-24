@@ -1,17 +1,4 @@
 /* The fight against the claw machine. */
-
-/* 1rem is 20 px in a window of 1280 x 720 px. The stage has the size of that
- * window, and it stays in the middle of a wider or a higher one. */
-html { font-size: min(2.7778vh, 1.5625vw); }
-.stage { position: absolute; left: calc(50% - 32rem); top: calc(50% - 18rem); width: 64rem;
-         height: 36rem; }
-
-/* The line between the wall and the floor is at 21.5rem of the stage. */
-.wall { bottom: calc(50% - 3.5rem); }
-.floor { top: calc(50% + 3.5rem); border-top: 0.15rem solid var(--pink);
-         box-shadow: 0 0 1.2rem var(--pink); }
-
-p { margin: 0; }
 .line { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
 .bar { height: 0.8rem; margin: 0.3rem 0 0.7rem; border-radius: 0.4rem; background-color: #0d0720;
        border: 0.08rem solid #7a4fa8; overflow: hidden; }
@@ -98,14 +85,10 @@ p { margin: 0; }
 /* The player. */
 .player-info { position: absolute; left: 1.5rem; top: 24.2rem; width: 9rem; }
 .player-info .line { margin-bottom: 0.4rem; }
-.lights { display: flex; gap: 0.4rem; }
 .light { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 0.12rem solid #2ff3e088;
          background-color: #0d2a3a; }
 .light.on { background-color: var(--turquoise); box-shadow: 0 0 0.7rem var(--turquoise); }
 .overdrive-name { font-weight: bold; margin-bottom: 0.25rem; }
-.lamp { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 0.12rem solid #ffd23f88;
-        background-color: #33280f; }
-.lamp.on { background-color: var(--yellow); box-shadow: 0 0 0.7rem var(--yellow); }
 .block { min-width: 1.6rem; padding: 0.05rem 0.4rem; text-align: center; border-radius: 0.3rem;
          border: 0.12rem solid #2ff3e044; }
 .block.on { border-color: var(--turquoise); color: var(--turquoise); }
@@ -207,5 +190,3 @@ p { margin: 0; }
           background-color: #140a30; border: 0.2rem solid var(--turquoise); border-radius: 1rem;
           box-shadow: 0 0 2rem #2ff3e088; z-index: 2; }
 .result button { width: 14rem; }
-.sign { font-family: "Monoton"; font-weight: normal; font-size: 2.8rem; color: #ffd1f0;
-        text-shadow: 0 0 1rem #ff2e88; }

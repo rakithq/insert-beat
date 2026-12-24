@@ -313,3 +313,52 @@ TEST_CASE("a card counts with the time of the press, on each device") {
         }
     }
 }
+
+namespace {
+
+// Goes to the sound delay test and waits until the player hears the clicks.
+void open_delay_test(PlayedGame& play) {
+    play.press_at(play.now(), "settings");
+    play.press_at(play.now(), "start-test");
+    REQUIRE(play.game.shows("press"));
+    play.skip(1.0);
+}
+
+} // namespace
+
+TEST_CASE("a held key or button is one press in the sound delay test") {
+    PlayedGame play({.start_with_fight = false});
+    open_delay_test(play);
+    SDL_Event repeat = key(SDLK_SPACE, true);
+    repeat.key.repeat = true;
+    for (const SDL_Event& event : {
+             key(SDLK_SPACE, true),
+             repeat,
+             repeat,
+             repeat,
+             key(SDLK_SPACE, false),
+             gamepad_button(SDL_GAMEPAD_BUTTON_SOUTH, true),
+             gamepad_button(SDL_GAMEPAD_BUTTON_SOUTH, false),
+         }) {
+        SDL_Event timed = event;
+        timed.common.timestamp = PlayedGame::clock_time(play.now());
+        send_event(*play.game.game, timed, 1.0F);
+        play.run_frame();
+    }
+    CHECK(play.game.text_of("count") == "2 of 16");
+}
+
+TEST_CASE("a held Escape goes back one screen, and the right gamepad button too") {
+    PlayedGame play({.start_with_fight = false});
+    open_delay_test(play);
+    SDL_Event repeat = key(SDLK_ESCAPE, true);
+    repeat.key.repeat = true;
+    for (const SDL_Event& event : {key(SDLK_ESCAPE, true), repeat, repeat}) {
+        send_event(*play.game.game, event, 1.0F);
+        play.run_frame();
+    }
+    CHECK(play.game.shows("start-test"));
+    send_event(*play.game.game, gamepad_button(SDL_GAMEPAD_BUTTON_EAST, true), 1.0F);
+    play.run_frame();
+    CHECK(play.game.shows("play"));
+}

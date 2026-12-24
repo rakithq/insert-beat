@@ -34,7 +34,10 @@ void send_key(rkui_context* ui, const SDL_KeyboardEvent& event) noexcept {
         rkui_navigate(ui, RKUI_NAV_RIGHT, nullptr);
         break;
     case SDLK_ESCAPE:
-        rkui_back(ui, nullptr);
+        // A held key must not go back through two screens.
+        if (!event.repeat) {
+            rkui_back(ui, nullptr);
+        }
         break;
     case SDLK_TAB:
         rkui_navigate(ui, (event.mod & SDL_KMOD_SHIFT) != 0 ? RKUI_NAV_PREVIOUS : RKUI_NAV_NEXT,

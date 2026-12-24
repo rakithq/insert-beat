@@ -3,6 +3,7 @@
 
 #include "game/audio.hpp"
 #include "game/screen.hpp"
+#include "game/settings.hpp"
 #include "game/texts.hpp"
 #include "rakit_audio.h"
 #include "rakit_ui.h"
@@ -11,6 +12,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -38,6 +40,11 @@ struct GameOptions {
     std::uint64_t seed = 0;
     // Starts with a fight in place of the title screen.
     bool start_with_fight = false;
+    // The saved settings. Nothing: this is the first start, so the game begins
+    // with the sound delay test when there is an audio device.
+    std::optional<Settings> settings;
+    // Saves the settings after each change. It can be empty.
+    ChangeSettings save_settings;
     // Gets each problem, for example a warning about an asset.
     std::function<void(std::string_view)> log;
 };
@@ -46,8 +53,8 @@ struct GameOptions {
 // input and the time, and shows and plays the result.
 class Game {
   public:
-    // Loads the assets and shows the first screen. Gives null, after a call of
-    // `log`, when that fails.
+    // Loads the texts and the sounds. The first update shows the first screen.
+    // Gives null, after a call of `log`, when that fails.
     [[nodiscard]] static std::unique_ptr<Game> create(GameOptions options);
 
     ~Game() = default;
@@ -76,8 +83,10 @@ class Game {
     // Gives the sound to the audio device.
     [[nodiscard]] rkau_context* audio() const noexcept { return audio_->context(); }
 
-    // The seconds from a call of the audio device to the ear of the player.
-    void set_output_delay(float seconds) const { audio_->set_output_delay(seconds); }
+    // The seconds from a call of the audio device to the ear of the player, as the
+    // device tells them. The game adds the correction of the player. With no call
+    // before the first update, there is no audio device.
+    void set_device_delay(float seconds) const { audio_->set_device_delay(seconds); }
 
     // The seconds from update to the eye of the player.
     void set_picture_delay(float seconds) const noexcept { audio_->set_picture_delay(seconds); }
@@ -91,15 +100,21 @@ class Game {
         void operator()(rkui_context* context) const noexcept { rkui_context_destroy(context); }
     };
 
-    explicit Game(GameOptions options) : options_(std::move(options)) {}
+    explicit Game(GameOptions options)
+        : options_(std::move(options)), settings_(options_.settings.value_or(Settings{})) {}
 
     [[nodiscard]] bool create_audio();
     [[nodiscard]] bool load_texts(const rkui_file_interface& files);
     [[nodiscard]] bool create_ui();
+    [[nodiscard]] bool open_first_screen();
     [[nodiscard]] bool open_title();
     [[nodiscard]] bool open_fight();
+    [[nodiscard]] bool open_settings();
+    // `next` is the screen after the test.
+    [[nodiscard]] bool open_delay_test(Choice next);
     // Opens the screen that the player chose.
     [[nodiscard]] bool change_screen();
+    [[nodiscard]] ChangeSettings change_settings();
     [[nodiscard]] bool fail(std::string_view problem) const;
 
     // The user data of each callback is the game.
@@ -110,6 +125,7 @@ class Game {
     static void on_text(void* user_data, const rkui_call* call);
 
     GameOptions options_;
+    Settings settings_;
     std::unique_ptr<Audio> audio_;
     Texts texts_;
     // The UI reads the result of text() after the call.

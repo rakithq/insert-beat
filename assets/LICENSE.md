@@ -35,3 +35,6 @@ six recordings from Freesound are in it too, and each one is CC0 1.0:
 | Meinl_Byzance_16__Extra_Dry_Thin_Crash_H_4.wav | ankealtd | [freesound.org/s/696210](https://freesound.org/s/696210/) |
 | Gated Reverb Snare.aif | HenryRichard | [freesound.org/s/451654](https://freesound.org/s/451654/) |
 | Snare Low with Gate Reverb.wav | karch | [freesound.org/s/629413](https://freesound.org/s/629413/) |
+
+`audio/music/delay_test.ogg` is the click of the sound delay test. It is made only
+in code, with no recording.

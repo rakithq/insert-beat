@@ -1,9 +1,12 @@
 #include "game/game.hpp"
 
 #include "game/audio.hpp"
+#include "game/delay_test_screen.hpp"
 #include "game/fight_screen.hpp"
 #include "game/library_host.hpp"
 #include "game/screen.hpp"
+#include "game/settings.hpp"
+#include "game/settings_screen.hpp"
 #include "game/title_screen.hpp"
 #include "rakit_ui.h"
 #include "rakit_ui_desktop.h"
@@ -22,9 +25,7 @@ namespace insert_beat::game {
 
 std::unique_ptr<Game> Game::create(GameOptions options) {
     std::unique_ptr<Game> game(new Game(std::move(options)));
-    const bool ok = game->create_audio() && game->create_ui() &&
-                    (game->options_.start_with_fight ? game->open_fight() : game->open_title());
-    return ok ? std::move(game) : nullptr;
+    return game->create_audio() && game->create_ui() ? std::move(game) : nullptr;
 }
 
 bool Game::create_audio() {
@@ -35,7 +36,11 @@ bool Game::create_audio() {
         .clock = options_.clock,
         .log = options_.log,
     });
-    return audio_ != nullptr;
+    if (audio_ == nullptr) {
+        return false;
+    }
+    audio_->set_settings(settings_);
+    return true;
 }
 
 bool Game::load_texts(const rkui_file_interface& files) {
@@ -84,6 +89,15 @@ bool Game::create_ui() {
     return true;
 }
 
+bool Game::open_first_screen() {
+    if (options_.start_with_fight) {
+        return open_fight();
+    }
+    // With no sound the player cannot do the test. The next start asks again.
+    const bool can_test = audio_->device_delay().has_value();
+    return !options_.settings && can_test ? open_delay_test(Choice::title) : open_title();
+}
+
 // Two screens can have the same names in the UI, so the old screen goes first.
 bool Game::open_title() {
     screen_.reset();
@@ -102,6 +116,29 @@ bool Game::open_fight() {
     return true;
 }
 
+bool Game::open_settings() {
+    screen_.reset();
+    screen_ = SettingsScreen::create(ui(), options_.assets_folder, settings_, change_settings());
+    return screen_ != nullptr || fail("cannot load the settings screen");
+}
+
+bool Game::open_delay_test(Choice next) {
+    screen_.reset();
+    screen_ = DelayTestScreen::create(ui(), *audio_, options_.assets_folder,
+                                      {.settings = settings_, .change = change_settings()}, next);
+    return screen_ != nullptr || fail("cannot load the sound delay test");
+}
+
+ChangeSettings Game::change_settings() {
+    return [this](const Settings& settings) {
+        settings_ = settings;
+        audio_->set_settings(settings);
+        if (options_.save_settings) {
+            options_.save_settings(settings);
+        }
+    };
+}
+
 bool Game::change_screen() {
     switch (screen_->choice()) {
     case Choice::none:
@@ -112,6 +149,10 @@ bool Game::change_screen() {
     case Choice::title:
         audio_->stop_music();
         return open_title();
+    case Choice::settings:
+        return open_settings();
+    case Choice::delay_test:
+        return open_delay_test(Choice::settings);
     }
     return true;
 }
@@ -158,7 +199,7 @@ void Game::on_text(void* user_data, const rkui_call* call) {
 }
 
 bool Game::update(float width, float height, float delta_time) {
-    if (screen_ == nullptr || !change_screen()) {
+    if (screen_ == nullptr ? !open_first_screen() : !change_screen()) {
         return false;
     }
     rkui_viewport viewport{};

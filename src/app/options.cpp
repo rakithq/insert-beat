@@ -63,4 +63,8 @@ std::optional<Options> read_options(std::span<const char* const> arguments) {
     return options;
 }
 
+bool keeps_settings(const Options& options) noexcept {
+    return options.frames == 0 && options.screenshot.empty();
+}
+
 } // namespace insert_beat::app

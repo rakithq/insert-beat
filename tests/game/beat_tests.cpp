@@ -1,3 +1,4 @@
+#include "game/settings.hpp"
 #include "played_game.hpp"
 #include "rakit_test.hpp"
 #include "rakit_ui.h"
@@ -16,6 +17,7 @@
 #include <system_error>
 #include <vector>
 
+using insert_beat::game::BeatLevel;
 using insert_beat::test::PlayedGame;
 using insert_beat::test::TestGame;
 
@@ -53,6 +55,47 @@ TEST_CASE("a card is on the beat up to 0.1 s before and after the beat that the 
                   "44 / 50");
         }
     }
+}
+
+TEST_CASE("with the level wide, a card is on the beat up to 0.16 s before and after it") {
+    for (const double from_beat : {-0.17, -0.15, 0.15, 0.17}) {
+        PlayedGame play({.settings = {{.beat_level = BeatLevel::wide}}});
+        play.skip(0.3);
+        const bool on_beat = std::abs(from_beat) < 0.16;
+        CHECK(health_after_press(play, play.beat(1.0), play.beat(3.0) + from_beat) ==
+              (on_beat ? "41 / 50" : "44 / 50"));
+    }
+}
+
+TEST_CASE("with the level always, each card gets its bonus, and the fourth is an overdrive") {
+    PlayedGame play({.settings = {{.beat_level = BeatLevel::always}}});
+    play.skip(3.6);
+    for (std::size_t cards = 1; cards <= 3; ++cards) {
+        play.play_card("card-0", false);
+        CHECK(play.game.text_of("verdict") == "On the beat!");
+        CHECK(play.game.count(".lamp.on") == static_cast<int>(cards));
+        play.skip(0.7);
+        CHECK(play.layers().size() == 1 + cards);
+    }
+    play.press_at(play.now(), "end-turn");
+    play.skip(4.0);
+    play.play_card("card-0", false);
+    CHECK(play.game.text_of("verdict") == "Overdrive!");
+    CHECK(play.game.problems.empty());
+}
+
+TEST_CASE("the level always needs no audio device") {
+    TestGame game(
+        {.seed = 7, .start_with_fight = true, .settings = {{.beat_level = BeatLevel::always}}});
+    REQUIRE(game.update());
+    game.click("card-0");
+    REQUIRE(game.update());
+    game.click("card-0");
+    REQUIRE(game.update());
+    REQUIRE(game.update());
+    CHECK(game.text_of("enemy-health") == "41 / 50");
+    CHECK(game.count(".lamp.on") == 1);
+    CHECK(game.problems.empty());
 }
 
 // The first press is on one side of the edge, and the second one on the other.

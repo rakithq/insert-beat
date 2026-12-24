@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body data-on-back="back()">
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="stage" data-model="settings">
+    <p class="sign" data-l10n="settings.name"></p>
+
+    <div class="part level">
+      <p class="title" data-l10n="settings.level"></p>
+      <button id="level-normal" class="choice" data-class-on="normal" data-on-click="choose_normal()">
+        <div class="mark"></div><div data-l10n="settings.normal"></div>
+        <div class="more" data-l10n="settings.normal_help"></div></button>
+      <button id="level-wide" class="choice" data-class-on="wide" data-on-click="choose_wide()">
+        <div class="mark"></div><div data-l10n="settings.wide"></div>
+        <div class="more" data-l10n="settings.wide_help"></div></button>
+      <button id="level-always" class="choice" data-class-on="always" data-on-click="choose_always()">
+        <div class="mark"></div><div data-l10n="settings.always"></div>
+        <div class="more" data-l10n="settings.always_help"></div></button>
+    </div>
+
+    <div class="part delay">
+      <p class="title"><span data-l10n="settings.delay"></span>
+        <span id="correction" class="value">{{text('settings.milliseconds', correction)}}</span></p>
+      <p class="device" data-l10n="settings.new_device"></p>
+      <button id="start-test" data-l10n="settings.start_test" data-on-click="start_test()"></button>
+    </div>
+
+    <button id="back" data-l10n="settings.back" data-on-click="back()"></button>
+  </div>
+</body>
+</html>

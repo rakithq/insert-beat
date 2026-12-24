@@ -1,9 +1,11 @@
 // What all screens of the game have in common.
 #pragma once
 
+#include "game/settings.hpp"
 #include "rakit_ui.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -11,7 +13,10 @@
 namespace insert_beat::game {
 
 // A choice of the player that leaves a screen.
-enum class Choice : std::uint8_t { none, fight, title, quit };
+enum class Choice : std::uint8_t { none, fight, title, settings, delay_test, quit };
+
+// Uses and saves the settings that the player chose on a screen.
+using ChangeSettings = std::function<void(const Settings&)>;
 
 // A value of the UI at `data`. It is for screens and for the items of their lists.
 [[nodiscard]] rkui_binding make_binding(rkui_binding_type type, const void* data) noexcept;
