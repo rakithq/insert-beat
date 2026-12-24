@@ -37,7 +37,7 @@ std::string health_after_press(PlayedGame& play, double choose, double time) {
 } // namespace
 
 TEST_CASE("a card is on the beat up to 0.1 s before and after the beat that the player hears") {
-    for (const float delay : {0.0F, 0.2F}) {
+    for (const double delay : {0.0, 0.2}) {
         for (const double from_beat : {-0.09, 0.09}) {
             PlayedGame play({.output_delay = delay});
             play.skip(0.3);
@@ -109,7 +109,7 @@ double from_line(double time, double lines_in_a_beat) {
 
 TEST_CASE("the number and the lost health show when the player hears the hit, on a quarter of a "
           "beat") {
-    for (const float delay : {0.0F, 0.03F, 0.2F}) {
+    for (const double delay : {0.0, 0.03, 0.2}) {
         // The same presses, but the second one chooses another card. So the only
         // difference in the sound is the hit.
         PlayedGame play({.output_delay = delay});
@@ -257,7 +257,7 @@ TEST_CASE("a hit also shows when the audio device takes no sound any more") {
 }
 
 TEST_CASE("the hit of the enemy lands on a beat, with its sound") {
-    for (const float delay : {0.0F, 0.2F}) {
+    for (const double delay : {0.0, 0.2}) {
         PlayedGame play({.output_delay = delay});
         play.run(1.3);
         play.press_at(play.now(), "end-turn");
@@ -428,12 +428,12 @@ double transform_of(const PlayedGame& play, std::string_view id, std::string_vie
 } // namespace
 
 TEST_CASE("the marks are ahead by the time that the picture needs to the player") {
-    constexpr float picture_delay = 0.05F;
+    constexpr double picture_delay = 0.05;
     PlayedGame play;
-    play.game.game->set_picture_delay(picture_delay);
+    play.game.game->set_picture_delay(static_cast<float>(picture_delay));
     play.skip(1.0);
     play.run_to(play.beat(5.0) - picture_delay - (1.5 * PlayedGame::frame_seconds));
-    const double edge = play.game.box_of("ring").width / 2.0;
+    const double edge = static_cast<double>(play.game.box_of("ring").width) / 2.0;
     CHECK(std::abs(transform_of(play, "mark-0", "translate(") - edge) < 5.0);
     // It is only for the eye. The press still counts for the ear.
     play.play_card("card-0", true);
@@ -523,13 +523,13 @@ TEST_CASE("the music goes on when the game runs no frame for a long time") {
 }
 
 TEST_CASE("the marks reach the ring exactly on the beat that the player hears") {
-    for (const float delay : {0.0F, 0.2F}) {
+    for (const double delay : {0.0, 0.2}) {
         PlayedGame play({.output_delay = delay});
         play.skip(1.0);
         play.run_to(play.beat(5.0) - (1.5 * PlayedGame::frame_seconds));
         CHECK(play.game.count(".beat.rests") == 0);
         CHECK(play.game.count(".mark") == 8);
-        const double edge = play.game.box_of("ring").width / 2.0;
+        const double edge = static_cast<double>(play.game.box_of("ring").width) / 2.0;
         // A mark runs 80 pixels in one beat, so less than 3 in one frame.
         CHECK(std::abs(transform_of(play, "mark-0", "translate(") - edge) < 5.0);
         CHECK(std::abs(transform_of(play, "mark-1", "translate(") + edge) < 5.0);

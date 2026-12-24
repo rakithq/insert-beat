@@ -89,12 +89,12 @@ bool Audio::update(float delta_time) {
 
 void Audio::set_output_delay(float seconds) {
     if (rkau_context_set_output_delay(context(), seconds) == RKAU_OK) {
-        output_delay_ = to_nanoseconds(seconds);
+        output_delay_ = to_nanoseconds(static_cast<double>(seconds));
     }
 }
 
 void Audio::set_picture_delay(float seconds) noexcept {
-    picture_delay_ = to_nanoseconds(seconds);
+    picture_delay_ = to_nanoseconds(static_cast<double>(seconds));
 }
 
 std::uint64_t Audio::now() const {
@@ -193,7 +193,7 @@ bool Audio::is_heard(Cue& cue) const {
             if (const std::optional<rkau_music_beat> beat = beat_at(start)) {
                 constexpr double quarters = 4.0;
                 constexpr double seconds_in_a_minute = 60.0;
-                const double place = beat->beat_fraction * quarters;
+                const double place = static_cast<double>(beat->beat_fraction) * quarters;
                 const double to_quarter =
                     (std::round(place) - place) / quarters * seconds_in_a_minute / beat->bpm;
                 cue.heard_at =

@@ -20,7 +20,7 @@ namespace insert_beat::test {
 
 struct PlayedGameOptions {
     // The seconds from a call for sound to the ear of the player.
-    float output_delay = 0.03F;
+    double output_delay = 0.03;
 };
 
 class PlayedGame {
@@ -38,7 +38,7 @@ class PlayedGame {
           }),
           output_delay_(options.output_delay) {
         if (game.game != nullptr) {
-            game.game->set_output_delay(options.output_delay);
+            game.game->set_output_delay(static_cast<float>(options.output_delay));
             CHECK(game.update());
         }
     }
