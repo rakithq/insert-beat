@@ -17,7 +17,6 @@ namespace insert_beat::rules {
 namespace {
 
 constexpr int cards_in_a_turn = 5;
-constexpr int energy_in_a_turn = 3;
 
 // The shuffle of Fisher and Yates: each order is equally likely.
 void mix(std::vector<Card>& cards, Random& random) {

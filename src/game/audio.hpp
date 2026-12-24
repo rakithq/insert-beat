@@ -84,10 +84,15 @@ class Audio {
         // When the player hears its start. An estimate until the sound starts.
         std::uint64_t heard_at = 0;
         bool started = true;
+        // It started, or starts, on a quarter of a beat. False: no music played.
+        bool on_music = false;
     };
     // `event` is a name in events.toml.
     // NOLINTNEXTLINE(modernize-use-nodiscard): most sounds need no picture.
     Cue play(std::string_view event);
+    // True when the mixer has started the sound. A new sound then waits for the
+    // quarter after it.
+    [[nodiscard]] bool has_started(Cue& cue) const;
     // True from the time on at which the player hears the start of the sound.
     [[nodiscard]] bool is_heard(Cue& cue) const;
 

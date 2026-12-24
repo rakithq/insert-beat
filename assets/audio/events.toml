@@ -26,6 +26,23 @@ load = "decoded"
 bus = "sfx"
 start_at = "quarter_beat"
 
+# A power card starts to work: the glass of a shield, but higher.
+[events.power]
+sounds = ["block.ogg"]
+load = "decoded"
+bus = "sfx"
+volume_db = -6
+pitch_semitones = 7
+start_at = "quarter_beat"
+
+# The hit of Bass boost: a normal hit, but deeper.
+[events.bass_hit]
+sounds = ["hit.ogg"]
+load = "decoded"
+bus = "sfx"
+pitch_semitones = -7
+start_at = "quarter_beat"
+
 [events.overdrive]
 sounds = ["overdrive.ogg"]
 load = "decoded"

@@ -1,4 +1,4 @@
-// The fight against the claw machine.
+// The screen of a fight.
 #pragma once
 
 #include "game/audio.hpp"
@@ -21,12 +21,12 @@ namespace insert_beat::game {
 // enemy acts, the screen shows an older state than the rules have.
 class FightScreen final : public Screen {
   public:
-    // Starts a new fight. Gives null when the screen does not load.
+    // Shows a new fight. Gives null when the screen does not load.
     [[nodiscard]] static std::unique_ptr<Screen>
-    create(rkui_context* ui, Audio& audio, const std::string& assets_folder, std::uint64_t seed);
+    create(rkui_context* ui, Audio& audio, const std::string& assets_folder, rules::Fight fight);
 
   private:
-    FightScreen(rkui_context* ui, Audio& audio, std::uint64_t seed);
+    FightScreen(rkui_context* ui, Audio& audio, rules::Fight fight);
 
     void advance(float delta_time) override;
     [[nodiscard]] std::string focus_target() const override;
@@ -60,22 +60,41 @@ class FightScreen final : public Screen {
     // last press.
     [[nodiscard]] std::optional<std::size_t> nearest_card() const;
 
-    // A number that shows for a short time where somebody was hit.
-    struct Hit {
-        int damage = 0;
+    // A number that shows for a short time where somebody was hit or got health.
+    struct Number {
+        int amount = 0;
+        bool from_bass = false;
         float time_left = 0.0F;
     };
+    // Shows the number in the place that has been empty for the longest time. When
+    // all are in use, the one that is the nearest to its end makes room.
+    static void show_number(std::vector<Number>& numbers, int amount, bool from_bass = false);
 
-    // The rules know the damage at once, but the player sees it when the sound
-    // of the hit comes.
+    // The rules know all hits of a card at once, but the player sees each one when
+    // its sound comes. The sounds come one after another, each on the next quarter
+    // of a beat.
     struct ComingHit {
+        rules::EnemyHit hit;
         Audio::Cue sound;
-        int damage = 0;
     };
+    struct WaitingHits {
+        std::vector<rules::EnemyHit> hits;
+        // The sound of the card or of the hit before these, and its age.
+        Audio::Cue last_sound;
+        float seconds = 0.0F;
+    };
+    void start_hits(const rules::PlayedCard& played, const Audio::Cue& sound);
+    void start_next_hits(float delta_time);
     // Shows the number of each hit that the player hears now.
     void show_heard_hits();
+    [[nodiscard]] bool hits_come() const noexcept {
+        return !coming_hits_.empty() || !waiting_hits_.empty();
+    }
 
-    [[nodiscard]] static rkui_list make_hit_list(std::vector<Hit>& hits);
+    [[nodiscard]] static rkui_list make_number_list(std::vector<Number>& numbers);
+    // Shows what the player has until the end of the fight or of the turn.
+    void show_effects();
+    [[nodiscard]] rkui_list make_effect_list();
     void show_beat();
     [[nodiscard]] rkui_list make_mark_list();
     void bind_values();
@@ -99,9 +118,19 @@ class FightScreen final : public Screen {
     Step step_ = Step::player;
     float step_time_left_ = 0.0F;
     std::vector<ComingHit> coming_hits_;
-    // A turn has energy for 3 attacks, so 3 numbers can show at one time.
-    std::vector<Hit> hits_on_enemy_ = std::vector<Hit>(3);
-    std::vector<Hit> hits_on_player_ = std::vector<Hit>(1);
+    std::vector<WaitingHits> waiting_hits_;
+    // A number shows for less than this number of quarters of a beat.
+    static constexpr std::size_t most_hits = 8;
+    std::vector<Number> hits_on_enemy_ = std::vector<Number>(most_hits);
+    std::vector<Number> hits_on_player_ = std::vector<Number>(1);
+    std::vector<Number> new_health_ = std::vector<Number>(2);
+
+    // A small sign next to the player. The name is the one of its card.
+    struct Effect {
+        const rules::Card* card = nullptr;
+        int amount = 0;
+    };
+    std::vector<Effect> effects_;
 
     // Tells the player for a short time if the last card was on the beat. It is
     // the end of a name in the language file.
@@ -119,6 +148,10 @@ class FightScreen final : public Screen {
     float ring_glow_ = 0.0F;
     float ring_size_ = 1.0F;
     std::int32_t enemy_health_ = 0;
+    std::int32_t most_enemy_health_;
+    std::int32_t enemy_block_ = 0;
+    // The energy that has no light.
+    std::int32_t more_energy_ = 0;
     float player_percent_ = 0.0F;
     float enemy_percent_ = 0.0F;
     std::int32_t cards_ = 0;

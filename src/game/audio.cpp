@@ -224,18 +224,19 @@ Audio::Cue Audio::play(std::string_view event) {
         constexpr double most_seconds = 1.0;
         cue.heard_at = now() + to_nanoseconds(static_cast<double>(output_delay_) + most_seconds);
         cue.started = false;
+        cue.on_music = true;
     }
     return cue;
 }
 
-bool Audio::is_heard(Cue& cue) const {
+bool Audio::has_started(Cue& cue) const {
     if (!cue.started) {
         double position = 0.0;
         if (rkau_instance_get_play_position(context(), cue.sound, &position) != RKAU_OK) {
             // The sound is over.
-            return true;
-        }
-        if (position > 0.0) {
+            cue.heard_at = now();
+            cue.started = true;
+        } else if (position > 0.0) {
             // The mixer makes the sound in blocks, so this time is some
             // milliseconds wrong. But events.toml starts the sound on a quarter of
             // a beat.
@@ -254,6 +255,12 @@ bool Audio::is_heard(Cue& cue) const {
             }
         }
     }
+    return cue.started;
+}
+
+bool Audio::is_heard(Cue& cue) const {
+    // This finds the time. Before the start, the time is an estimate.
+    static_cast<void>(has_started(cue));
     return now() >= cue.heard_at;
 }
 

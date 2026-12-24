@@ -7,6 +7,9 @@
 #include "game/texts.hpp"
 #include "rakit_audio.h"
 #include "rakit_ui.h"
+#include "rules/cards.hpp"
+#include "rules/enemies.hpp"
+#include "rules/fight.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -17,6 +20,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace insert_beat::game {
 
@@ -38,6 +42,10 @@ struct GameOptions {
     rkau_clock clock{};
     // The first fight gets this seed, and each fight after it the next number.
     std::uint64_t seed = 0;
+    // The cards of the player at the start of each fight, and their order.
+    std::vector<rules::PackRow> pack{rules::start_pack.begin(), rules::start_pack.end()};
+    rules::PackOrder pack_order = rules::PackOrder::mixed;
+    rules::Enemy enemy = rules::enemies::claw_machine;
     // Starts with a fight in place of the title screen.
     bool start_with_fight = false;
     // The saved settings. Nothing: this is the first start, so the game begins

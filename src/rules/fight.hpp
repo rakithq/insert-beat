@@ -15,6 +15,8 @@ namespace insert_beat::rules {
 
 constexpr int most_health = 50;
 
+constexpr int energy_in_a_turn = 3;
+
 // A draw stops when the hand has this number of cards.
 constexpr int most_cards_in_hand = 10;
 

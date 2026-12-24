@@ -28,16 +28,31 @@ std::optional<std::string_view> Texts::find(std::string_view key) const {
 }
 
 std::string Texts::fill(std::string_view key, std::span<const int> numbers) const {
-    constexpr std::string_view mark = "{}";
-    std::string text(find(key).value_or(key));
-    for (const int number : numbers) {
-        const std::size_t place = text.find(mark);
-        if (place == std::string::npos) {
+    std::string_view text = find(key).value_or(key);
+    std::string filled;
+    // The number of the last {} mark.
+    int number = 0;
+    for (std::size_t open = text.find('{'); open != std::string_view::npos; open = text.find('{')) {
+        const std::size_t close = text.find('}', open);
+        if (close == std::string_view::npos) {
             break;
         }
-        text.replace(place, mark.size(), std::to_string(number));
+        const std::string_view mark = text.substr(open + 1, close - open - 1);
+        const std::size_t bar = mark.find('|');
+        filled += text.substr(0, open);
+        if (bar != std::string_view::npos) {
+            filled += number == 1 ? mark.substr(0, bar) : mark.substr(bar + 1);
+        } else if (mark.empty() && !numbers.empty()) {
+            number = numbers.front();
+            numbers = numbers.subspan(1);
+            filled += std::to_string(number);
+        } else {
+            filled += text.substr(open, close + 1 - open);
+        }
+        text.remove_prefix(close + 1);
     }
-    return text;
+    filled += text;
+    return filled;
 }
 
 } // namespace insert_beat::game
