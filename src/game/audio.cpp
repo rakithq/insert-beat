@@ -121,6 +121,7 @@ std::optional<float> Audio::beat_fraction() const {
     return beat ? std::optional(beat->beat_fraction) : std::nullopt;
 }
 
+// NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.
 void Audio::play_section(rkau_music_section_id section) {
     // With no audio device nothing takes the sounds, so there can be no room.
     const rkau_result result = rkau_music_play(context(), music_, section);
@@ -138,6 +139,7 @@ void Audio::end_fight_music() {
     play_section(end_);
 }
 
+// NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.
 void Audio::stop_music() {
     constexpr float fade = 0.5F;
     if (rkau_music_stop(context(), fade) != RKAU_OK) {
@@ -145,6 +147,7 @@ void Audio::stop_music() {
     }
 }
 
+// NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.
 void Audio::set_layers(int layers) {
     if (rkau_music_set_param(context(), music_, lamps_, static_cast<float>(layers)) != RKAU_OK) {
         options_.log("cannot change the layers of the music");
