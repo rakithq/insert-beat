@@ -19,8 +19,6 @@
 namespace insert_beat::test {
 
 struct PlayedGameOptions {
-    std::uint64_t seed = 7;
-    bool start_with_fight = true;
     // The seconds from a call for sound to the ear of the player.
     float output_delay = 0.03F;
 };
@@ -34,8 +32,8 @@ class PlayedGame {
 
     explicit PlayedGame(PlayedGameOptions options = {})
         : game({
-              .seed = options.seed,
-              .start_with_fight = options.start_with_fight,
+              .seed = 7,
+              .start_with_fight = true,
               .clock = {.user_data = this, .now = read_clock},
           }),
           output_delay_(options.output_delay) {

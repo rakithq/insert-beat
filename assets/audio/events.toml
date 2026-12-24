@@ -52,10 +52,13 @@ load = "compressed"
 range = [0, 3]
 smoothing = 1
 
+# With no music before it, "fill" starts at once. After the end of another fight,
+# it waits for the next beat. So the beat, and the light of the ring on the
+# screen, never come sooner than usual.
 [music.fight.sections.fill]
 bars = 1
 next = "battle"
-change_at = "now"
+change_at = "beat"
 layers = [{ sound = "music/fill.ogg" }]
 
 [music.fight.sections.battle]

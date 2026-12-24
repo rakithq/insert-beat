@@ -48,6 +48,15 @@ build/release/game/insert-beat
 In a fight, the first press on a card chooses it, and the second press plays it.
 "End turn" needs one press.
 
+These options are for tests and pictures:
+
+| Option | What it does |
+| --- | --- |
+| `--fight` | Starts with the fight, not with the title screen |
+| `--seed 7` | Gives the first fight this seed, so its cards always come in the same order |
+| `--screenshot fight.png` | Saves a picture of the first screen, with no window |
+| `--frames 60` | Stops after 60 frames |
+
 ### Play on the beat
 
 - Marks run to the ring from both sides. They reach it exactly on the beat that
@@ -59,18 +68,9 @@ In a fight, the first press on a card chooses it, and the second press plays it.
   the music. The fourth card is an **overdrive**: its bonus counts twice. A miss
   turns all lamps off.
 
-The game reads the exact time of the press from SDL3, so the frame rate does not
-matter, and it includes the delay of the audio device. With no audio device there
-is no beat, but you can still play and win.
-
-These options are for tests and pictures:
-
-| Option | What it does |
-| --- | --- |
-| `--fight` | Starts with the fight, not with the title screen |
-| `--seed 7` | Gives the first fight this seed, so its cards always come in the same order |
-| `--screenshot fight.png` | Saves a picture of the first screen, with no window |
-| `--frames 60` | Stops after 60 frames |
+The game uses the time of the press from SDL3, not the time of the frame, and it
+includes the delay of the audio device. With no audio device there is no beat, but
+you can still play and win.
 
 ## The code
 

@@ -17,6 +17,9 @@ constexpr int most_health = 50;
 
 enum class Outcome : std::uint8_t { open, won, lost };
 
+// This card on the beat in a row is the overdrive.
+inline constexpr int cards_for_overdrive = 4;
+
 // All that the player can see in a fight.
 struct FightState {
     int player_health = 0;

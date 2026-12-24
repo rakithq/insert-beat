@@ -18,8 +18,6 @@ namespace {
 
 constexpr int cards_in_a_turn = 5;
 constexpr int energy_in_a_turn = 3;
-// The card on the beat that is the overdrive.
-constexpr int cards_for_overdrive = 4;
 
 // The shuffle of Fisher and Yates: each order is equally likely.
 void mix(std::vector<Card>& cards, Random& random) {

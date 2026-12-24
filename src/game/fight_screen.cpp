@@ -56,8 +56,7 @@ constexpr float take_time = 0.8F;
 constexpr float end_time = 1.2F;
 // The layers of the music over its drums.
 constexpr int all_layers = 3;
-constexpr int all_lamps = 4;
-// Two bars of the music.
+// Two bars of the music with the tempo in events.toml.
 constexpr float overdrive_time = 4.0F;
 // The seconds that the verdict on a card and the four lamps of an overdrive show.
 constexpr float verdict_time = 0.8F;
@@ -324,7 +323,7 @@ void FightScreen::advance(float delta_time) {
 
 void FightScreen::show_beat() {
     verdict_shows_ = verdict_time_left_ > 0.0F;
-    lamps_ = overdrive_shows_ && verdict_shows_ ? all_lamps : fight_.state().lamps;
+    lamps_ = overdrive_shows_ && verdict_shows_ ? rules::cards_for_overdrive : fight_.state().lamps;
     beat_ = audio_->beat_fraction();
     beat_rests_ = !beat_;
     // The ring is bright on the beat and gets dark until the next one. At 120

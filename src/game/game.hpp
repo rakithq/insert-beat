@@ -79,6 +79,9 @@ class Game {
     // The seconds from a call of the audio device to the ear of the player.
     void set_output_delay(float seconds) const { audio_->set_output_delay(seconds); }
 
+    // The seconds from update to the eye of the player.
+    void set_picture_delay(float seconds) const noexcept { audio_->set_picture_delay(seconds); }
+
     // The time of the press that ui() gets next. The press that plays a card
     // must be on the beat at this time, and not at the time of the frame.
     void set_press_time(std::uint64_t time) const noexcept { audio_->set_press_time(time); }

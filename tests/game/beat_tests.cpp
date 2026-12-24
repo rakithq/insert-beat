@@ -1,5 +1,6 @@
 #include "played_game.hpp"
 #include "rakit_test.hpp"
+#include "rakit_ui.h"
 #include "test_game.hpp"
 
 #include <algorithm>
@@ -134,11 +135,30 @@ TEST_CASE("the number and the lost health show when the player hears the hit, on
     }
 }
 
+TEST_CASE("the numbers of two hits on one quarter of a beat do not hide each other") {
+    PlayedGame play;
+    play.skip(0.5);
+    for (const double after_beat : {0.02, 0.04, 0.06, 0.08}) {
+        play.press_at(play.beat(3.0) + after_beat, "card-0");
+    }
+    REQUIRE(time_of(play, "enemy-hit-0").has_value());
+    REQUIRE(play.game.shows("enemy-hit-1"));
+    CHECK(play.game.text_of("enemy-health") == "32 / 50");
+    const rkui_rect first = play.game.box_of("enemy-hit-0");
+    const rkui_rect second = play.game.box_of("enemy-hit-1");
+    CHECK((second.y >= first.y + first.height || second.x >= first.x + first.width));
+}
+
 TEST_CASE("each kind of card has its sound") {
     PlayedGame play;
     play.skip(1.0);
     play.press_at(play.now(), "card-0");
+    // Each press clicks at once.
+    CHECK(play.game.playing("ui_press") == 1);
+    play.skip(0.5);
+    CHECK(play.game.playing("ui_press") == 0);
     play.press_at(play.now() + 0.05, "card-0");
+    CHECK(play.game.playing("ui_press") == 1);
     CHECK(play.game.playing("hit") == 1);
     CHECK(play.game.playing("block") == 0);
     play.press_at(play.now() + 0.05, "card-1");
@@ -390,9 +410,69 @@ TEST_CASE("the end of the fight has its music, and Play again starts with the fi
     CHECK(play.section() == "end");
     REQUIRE(play.game.shows("won"));
     play.press_at(play.now(), "play-again");
-    play.run(0.2);
+    play.run(0.5);
     CHECK(play.section() == "fill");
     CHECK(play.game.problems.empty());
+}
+
+namespace {
+
+// The number after `function` in the transform of the element, for example 24
+// for "translate(24px, 0px)".
+double transform_of(const PlayedGame& play, std::string_view id, std::string_view function) {
+    const std::string transform = play.game.style_of(id, "transform");
+    CHECK(transform.starts_with(function));
+    return std::strtod(transform.c_str() + function.size(), nullptr);
+}
+
+} // namespace
+
+TEST_CASE("the marks are ahead by the time that the picture needs to the player") {
+    constexpr float picture_delay = 0.05F;
+    PlayedGame play;
+    play.game.game->set_picture_delay(picture_delay);
+    play.skip(1.0);
+    play.run_to(play.beat(5.0) - picture_delay - (1.5 * PlayedGame::frame_seconds));
+    const double edge = play.game.box_of("ring").width / 2.0;
+    CHECK(std::abs(transform_of(play, "mark-0", "translate(") - edge) < 5.0);
+    // It is only for the eye. The press still counts for the ear.
+    play.play_card("card-0", true);
+    CHECK(play.game.text_of("verdict") == "On the beat!");
+    play.press_at(play.now(), "card-0");
+    play.press_at(play.next_beat() - 0.11, "card-0");
+    CHECK(play.game.text_of("verdict") == "Missed");
+}
+
+TEST_CASE("the light of the ring never comes more than 2 times in a second, also after Play "
+          "again") {
+    PlayedGame play;
+    play.skip(1.0);
+    play_to_the_end(play);
+    play.skip(2.2);
+    REQUIRE(play.game.shows("won"));
+    const auto glow = [&] {
+        return std::strtod(play.game.style_of("glow", "opacity").c_str(), nullptr);
+    };
+    std::vector<double> flashes;
+    double last_glow = 1.0;
+    const auto look_until = [&](double time) {
+        while (play.now() < time) {
+            play.run_frame();
+            if (glow() > last_glow + 0.1) {
+                flashes.push_back(play.now());
+            }
+            last_glow = glow();
+        }
+    };
+    // Between two beats.
+    look_until(play.next_beat() + 0.7);
+    play.press_before_now(play.now(), "play-again");
+    look_until(play.now() + 2.0);
+    CHECK(play.section() == "fill");
+    REQUIRE(flashes.size() >= 4);
+    for (std::size_t flash = 1; flash < flashes.size(); ++flash) {
+        CHECK(flashes.at(flash) - flashes.at(flash - 1) > 0.45);
+    }
 }
 
 TEST_CASE("the music of the end plays once") {
@@ -417,6 +497,8 @@ TEST_CASE("a lost fight has the music of the end too, and the title screen has n
     play.run(0.1);
     CHECK(play.game.shows("play"));
     CHECK(play.section().empty());
+    // It fades, and does not stop at once.
+    CHECK(!play.layers().empty());
     play.skip(1.0);
     CHECK(play.layers().empty());
     play.press_at(play.now(), "play");
@@ -439,18 +521,6 @@ TEST_CASE("the music goes on when the game runs no frame for a long time") {
     play.run(0.5);
     CHECK(play.game.text_of("enemy-health") == "41 / 50");
 }
-
-namespace {
-
-// The number after `function` in the transform of the element, for example 24
-// for "translate(24px, 0px)".
-double transform_of(const PlayedGame& play, std::string_view id, std::string_view function) {
-    const std::string transform = play.game.style_of(id, "transform");
-    CHECK(transform.starts_with(function));
-    return std::strtod(transform.c_str() + function.size(), nullptr);
-}
-
-} // namespace
 
 TEST_CASE("the marks reach the ring exactly on the beat that the player hears") {
     for (const float delay : {0.0F, 0.2F}) {
@@ -549,4 +619,32 @@ TEST_CASE("a hand with 5, 6 or 7 cards shows all texts of each card") {
     play.play_card("card-4", true);
     CHECK(play.game.text_of("verdict") == "Overdrive!");
     check_texts_of_hand(play.game, 7);
+}
+
+TEST_CASE("with a clock but no audio device there is no beat, and the fight goes on") {
+    PlayedGame play;
+    const auto wait = [&](double seconds) {
+        const double end = play.now() + seconds;
+        while (play.now() < end) {
+            play.run_silent_frame();
+        }
+    };
+    const auto press = [&](std::string_view id) {
+        play.press_before_now(play.now(), id);
+        play.run_silent_frame();
+    };
+    wait(1.0);
+    CHECK(play.game.count(".beat.rests") == 1);
+    CHECK(play.game.count(".mark") == 0);
+    press("card-0");
+    press("card-0");
+    CHECK(play.game.text_of("verdict") == "Missed");
+    wait(0.1);
+    CHECK(play.game.text_of("enemy-health") == "44 / 50");
+    CHECK(play.game.shows("enemy-hit-0"));
+    press("end-turn");
+    wait(4.0);
+    CHECK(play.game.text_of("player-health") == "43 / 50");
+    CHECK(play.game.count(".card") == 5);
+    CHECK(play.game.problems.empty());
 }

@@ -60,8 +60,10 @@ bool Audio::load() {
     // The events name the buses of the mix, so the mix comes first.
     constexpr std::string_view mix = "mix.toml";
     constexpr std::string_view events = "events.toml";
-    if (rkau_mix_load(context, mix.data(), mix.size()) != RKAU_OK ||
-        rkau_event_file_load(context, events.data(), events.size()) != RKAU_OK) {
+    if (rkau_mix_load(context, mix.data(), mix.size()) != RKAU_OK) {
+        return fail("cannot load the mix");
+    }
+    if (rkau_event_file_load(context, events.data(), events.size()) != RKAU_OK) {
         return fail("cannot load the sound events");
     }
     return true;
@@ -91,6 +93,10 @@ void Audio::set_output_delay(float seconds) {
     }
 }
 
+void Audio::set_picture_delay(float seconds) noexcept {
+    picture_delay_ = to_nanoseconds(seconds);
+}
+
 std::uint64_t Audio::now() const {
     return options_.clock.now == nullptr ? 0 : options_.clock.now(options_.clock.user_data);
 }
@@ -111,7 +117,7 @@ bool Audio::pressed_on_beat() const {
 }
 
 std::optional<float> Audio::beat_fraction() const {
-    const std::optional<rkau_music_beat> beat = beat_at(now());
+    const std::optional<rkau_music_beat> beat = beat_at(now() + picture_delay_);
     return beat ? std::optional(beat->beat_fraction) : std::nullopt;
 }
 
@@ -179,18 +185,19 @@ bool Audio::is_heard(Cue& cue) const {
         }
         if (position > 0.0) {
             // The mixer makes the sound in blocks, so this time is some
-            // milliseconds wrong. But the sound started on a line of the music.
+            // milliseconds wrong. But events.toml starts the sound on a quarter of
+            // a beat.
             const std::uint64_t start = now() + output_delay_ - to_nanoseconds(position);
             cue.heard_at = start;
             cue.started = true;
             if (const std::optional<rkau_music_beat> beat = beat_at(start)) {
-                constexpr double lines = 4.0;
+                constexpr double quarters = 4.0;
                 constexpr double seconds_in_a_minute = 60.0;
-                const double line = beat->beat_fraction * lines;
-                const double to_line =
-                    (std::round(line) - line) / lines * seconds_in_a_minute / beat->bpm;
+                const double place = beat->beat_fraction * quarters;
+                const double to_quarter =
+                    (std::round(place) - place) / quarters * seconds_in_a_minute / beat->bpm;
                 cue.heard_at =
-                    start + static_cast<std::uint64_t>(std::llround(to_line * nanoseconds));
+                    start + static_cast<std::uint64_t>(std::llround(to_quarter * nanoseconds));
             }
         }
     }

@@ -51,7 +51,7 @@ class FightScreen final : public Screen {
 
     // `time` is the time of a step that ends after a fixed time.
     void go_to(Step step, float time = 0.0F) noexcept;
-    // Goes on after the time of a step.
+    // Goes on when a step is over.
     void next_step();
     void show_new_turn();
     void end_the_fight(float time);
@@ -107,12 +107,13 @@ class FightScreen final : public Screen {
     // the end of a name in the language file.
     const char* verdict_ = "missed";
     float verdict_time_left_ = 0.0F;
+    // The last card was an overdrive.
+    bool overdrive_shows_ = false;
     // Nothing when no music plays.
     std::optional<float> beat_;
 
     // Values for the HTML that come from the others.
     std::int32_t lamps_ = 0;
-    bool overdrive_shows_ = false;
     bool verdict_shows_ = false;
     bool beat_rests_ = true;
     float ring_glow_ = 0.0F;

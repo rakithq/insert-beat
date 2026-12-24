@@ -38,7 +38,7 @@
       <div id="mark-{{mark.place}}" class="mark" data-for="mark in marks"
            style="transform: translateX({{mark.x}}rem); opacity: {{mark.opacity}}"></div>
       <div id="ring" class="ring" style="transform: scale({{ring_size}})">
-        <div class="glow" style="opacity: {{ring_glow}}"></div></div>
+        <div id="glow" class="glow" style="opacity: {{ring_glow}}"></div></div>
     </div>
     <p id="verdict" class="verdict {{verdict.name}}" data-for="verdict in verdicts"><span>{{text('fight.', verdict.name)}}</span></p>
 

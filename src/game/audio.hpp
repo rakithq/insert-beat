@@ -45,6 +45,8 @@ class Audio {
 
     // The seconds from the mixer to the ear of the player.
     void set_output_delay(float seconds);
+    // The seconds from a frame to the eye of the player.
+    void set_picture_delay(float seconds) noexcept;
 
     // The time of the press that the UI gets next.
     void set_press_time(std::uint64_t time) noexcept { press_time_ = time; }
@@ -52,8 +54,8 @@ class Audio {
     // there is no beat.
     [[nodiscard]] bool pressed_on_beat() const;
 
-    // The part of the beat that is over now, from 0 to 1. Nothing: no music
-    // plays.
+    // The part of the beat that is over when the player sees this frame, from 0
+    // to 1. Nothing: no music plays.
     [[nodiscard]] std::optional<float> beat_fraction() const;
 
     // The music of a fight goes on by itself from its start to its end.
@@ -63,7 +65,7 @@ class Audio {
     // The number of layers over the drums, from 0 to 3.
     void set_layers(int layers);
 
-    // A sound that can wait for the next line of the music.
+    // A sound that can wait for the next quarter of a beat.
     struct Cue {
         rkau_instance sound = 0;
         // When the player hears its start. An estimate until the sound starts.
@@ -103,6 +105,7 @@ class Audio {
     rkau_music_section_id end_ = 0;
     rkau_param_id lamps_ = 0;
     std::uint64_t output_delay_ = 0;
+    std::uint64_t picture_delay_ = 0;
     std::uint64_t press_time_ = 0;
 };
 

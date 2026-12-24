@@ -120,6 +120,9 @@ p { margin: 0; }
 .numbers.at-enemy { left: 34rem; top: 9rem; }
 .numbers.at-player { left: 4rem; top: -3.4rem; }
 .number { position: absolute; left: 0; top: 0; }
+/* Two hits can sound at the same time, so their numbers need their own places. */
+.number:nth-child(2) { top: 3.6rem; }
+.number:nth-child(3) { top: 7.2rem; }
 .number p { font-size: 2.6rem; font-weight: bold; color: #fff3b0; white-space: nowrap;
             text-shadow: 0 0 0.5rem #ff2e88, 0 0 0.2rem #000000; animation: number 0.9s forwards; }
 .number p.blocked { font-size: 1.6rem; color: var(--turquoise); }
