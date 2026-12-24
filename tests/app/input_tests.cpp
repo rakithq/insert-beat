@@ -1,6 +1,6 @@
 #include "app/input.hpp"
 #include "rakit_test.hpp"
-#include "title_screen.hpp"
+#include "test_game.hpp"
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_gamepad.h>
@@ -12,7 +12,7 @@
 
 using insert_beat::app::cancel_press;
 using insert_beat::app::send_event;
-using insert_beat::test::TitleScreen;
+using insert_beat::test::TestGame;
 
 namespace {
 
@@ -46,7 +46,7 @@ SDL_Event mouse_button(Uint8 button, bool down, float x, float y) {
 } // namespace
 
 TEST_CASE("the arrow keys and Tab move the focus") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
@@ -62,7 +62,7 @@ TEST_CASE("the arrow keys and Tab move the focus") {
 
 TEST_CASE("Enter and Space press the button with the focus") {
     for (const SDL_Keycode accept : {SDLK_RETURN, SDLK_KP_ENTER, SDLK_SPACE}) {
-        TitleScreen title;
+        TestGame title;
         REQUIRE(title.game != nullptr);
         REQUIRE(title.update());
         send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
@@ -78,7 +78,7 @@ TEST_CASE("Enter and Space press the button with the focus") {
 }
 
 TEST_CASE("a canceled press does not click, and the next press does") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     send_event(title.game->ui(), key(SDLK_DOWN, true), 1.0F);
@@ -94,7 +94,7 @@ TEST_CASE("a canceled press does not click, and the next press does") {
 }
 
 TEST_CASE("the d-pad moves the focus and A presses the button") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     for (int presses = 0; presses < 2; ++presses) {
@@ -113,7 +113,7 @@ TEST_CASE("the d-pad moves the focus and A presses the button") {
 
 // A screen with 2 pixels in a point: the button is at half its pixels.
 TEST_CASE("the left mouse button clicks at its place in pixels") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     const auto [x, y] = title.middle_of("quit");
@@ -126,7 +126,7 @@ TEST_CASE("the left mouse button clicks at its place in pixels") {
 }
 
 TEST_CASE("the button under the mouse shows it, until the mouse leaves the window") {
-    TitleScreen title;
+    TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
     const auto [x, y] = title.middle_of("settings");

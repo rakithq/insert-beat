@@ -1,0 +1,8 @@
+# The texts of the game in English. Each line is "key = text", and {} is the
+# place of a number.
+
+title.name = INSERT BEAT
+title.play = Play
+title.settings = Settings
+title.quit = Quit
+title.not_ready = This part is not ready yet.

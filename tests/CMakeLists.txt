@@ -22,7 +22,7 @@ endif()
 
 if(INSERT_BEAT_BUILD_GAME)
     insert_beat_add_test(insert_beat_game_tests
-        SOURCES game/game_tests.cpp
+        SOURCES game/game_tests.cpp game/texts_tests.cpp
         LIBRARIES insert_beat_game)
     insert_beat_add_test(insert_beat_input_tests
         SOURCES app/input_tests.cpp app/options_tests.cpp

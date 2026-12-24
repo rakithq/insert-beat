@@ -1,4 +1,4 @@
-// The real title screen, with no window and no audio device.
+// The real game, with no window and no audio device.
 #pragma once
 
 #include "game/game.hpp"
@@ -20,11 +20,11 @@ namespace insert_beat::test {
 using insert_beat::game::Game;
 using insert_beat::game::GameOptions;
 
-struct TitleScreen {
+struct TestGame {
     std::vector<std::string> problems;
     std::unique_ptr<Game> game;
 
-    explicit TitleScreen(std::string assets_folder = INSERT_BEAT_ASSETS) {
+    explicit TestGame(std::string assets_folder = INSERT_BEAT_ASSETS) {
         GameOptions options;
         options.assets_folder = std::move(assets_folder);
         options.log = [this](std::string_view problem) {
@@ -64,6 +64,14 @@ struct TitleScreen {
     [[nodiscard]] Point middle_of(std::string_view id) const {
         const rkui_rect box = box_of(id);
         return {.x = box.x + (box.width / 2.0F), .y = box.y + (box.height / 2.0F)};
+    }
+
+    [[nodiscard]] std::string text_of(std::string_view id) const {
+        std::array<char, 128> text{};
+        std::size_t length = 0;
+        CHECK(rkui_element_get_text(game->ui(), find(id), text.data(), text.size(), &length) ==
+              RKUI_OK);
+        return {text.data(), length};
     }
 
     [[nodiscard]] std::string background_of(std::string_view id) const {

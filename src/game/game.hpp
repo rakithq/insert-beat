@@ -1,13 +1,17 @@
 // The screens and the sounds of the game.
 #pragma once
 
+#include "game/screen.hpp"
+#include "game/texts.hpp"
 #include "rakit_audio.h"
 #include "rakit_audio_desktop.h"
 #include "rakit_ui.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -50,10 +54,10 @@ class Game {
     [[nodiscard]] bool update(float width, float height, float delta_time);
 
     // True after the player chose Quit.
-    [[nodiscard]] bool wants_quit() const noexcept { return wants_quit_; }
+    [[nodiscard]] bool wants_quit() const noexcept { return screen_->choice() == Choice::quit; }
 
     // The document of the screen that shows.
-    [[nodiscard]] rkui_document screen() const noexcept { return title_; }
+    [[nodiscard]] rkui_document screen() const noexcept { return screen_->document(); }
 
     // Takes the input and gives the draw list.
     [[nodiscard]] rkui_context* ui() const noexcept { return ui_.get(); }
@@ -73,27 +77,24 @@ class Game {
     explicit Game(GameOptions options) : options_(std::move(options)) {}
 
     [[nodiscard]] bool create_audio();
+    [[nodiscard]] bool load_texts(const rkui_file_interface& files);
     [[nodiscard]] bool create_ui();
     [[nodiscard]] bool fail(std::string_view problem) const;
 
     // The user data of each callback is the game.
     static void on_sound(void* user_data, const rkui_sound* sound);
-
-    // The functions that the HTML calls.
-    [[nodiscard]] bool register_function(std::string_view name, rkui_function function);
-    static void on_quit(void* user_data, const rkui_call* call);
-    static void on_show_not_ready(void* user_data, const rkui_call* call);
+    static rkui_result on_look_up_text(void* user_data, const char* key, std::size_t key_length,
+                                       const char* language, std::size_t language_length,
+                                       const char** out_text, std::size_t* out_text_length);
 
     GameOptions options_;
     // The contexts use the files until they are destroyed, so the files come
     // first.
     std::unique_ptr<rkau_desktop_files, Destroy> audio_files_;
     std::unique_ptr<rkau_context, Destroy> audio_;
+    std::optional<Texts> texts_;
     std::unique_ptr<rkui_context, Destroy> ui_;
-    rkui_document title_ = 0;
-    bool wants_quit_ = false;
-    // The player chose a part of the game that does not exist yet.
-    bool not_ready_ = false;
+    std::unique_ptr<Screen> screen_;
 };
 
 } // namespace insert_beat::game
