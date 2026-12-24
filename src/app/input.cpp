@@ -1,5 +1,6 @@
 #include "app/input.hpp"
 
+#include "game/game.hpp"
 #include "rakit_ui.h"
 
 #include <SDL3/SDL_events.h>
@@ -75,7 +76,9 @@ void send_gamepad_button(rkui_context* ui, const SDL_GamepadButtonEvent& event) 
 
 } // namespace
 
-void send_event(rkui_context* ui, const SDL_Event& event, float pixel_density) noexcept {
+void send_event(const game::Game& game, const SDL_Event& event, float pixel_density) noexcept {
+    game.set_press_time(event.common.timestamp);
+    rkui_context* const ui = game.ui();
     switch (event.type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:

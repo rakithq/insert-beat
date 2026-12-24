@@ -28,8 +28,28 @@ namespace insert_beat::app {
 
 namespace {
 
+// Tells the game how long the sound takes to the player. So the beat of the game
+// is the one that the player hears.
+void set_output_delay(const game::Game& game, const rkau_sdl3_device* audio) {
+    float seconds = 0.0F;
+    if (audio != nullptr && rkau_sdl3_device_get_delay(audio, &seconds) == RKAU_OK) {
+        game.set_output_delay(seconds);
+    }
+}
+
+// Tells the game how long a frame takes to the player: one frame until the GPU
+// shows it, and one more in the system that puts all windows together. So the
+// marks of the beat are at the right place when the player sees them.
+void set_picture_delay(const game::Game& game, SDL_Window* window) {
+    constexpr float usual_rate = 60.0F;
+    constexpr float frames = 2.0F;
+    const SDL_DisplayMode* const mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    const bool known = mode != nullptr && mode->refresh_rate > 0.0F;
+    game.set_picture_delay(frames / (known ? mode->refresh_rate : usual_rate));
+}
+
 // Reads all events of the frame. Gives false when the window closes.
-bool handle_events(SDL_Window* window, const game::Game& game) {
+bool handle_events(SDL_Window* window, const game::Game& game, const rkau_sdl3_device* audio) {
     bool open = true;
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -38,7 +58,7 @@ bool handle_events(SDL_Window* window, const game::Game& game) {
         if (event.type == SDL_EVENT_KEY_UP && SDL_GetKeyboardFocus() == nullptr) {
             cancel_press(game.ui());
         }
-        send_event(game.ui(), event, SDL_GetWindowPixelDensity(window));
+        send_event(game, event, SDL_GetWindowPixelDensity(window));
         if (event.type == SDL_EVENT_QUIT) {
             open = false;
         } else if (event.type == SDL_EVENT_GAMEPAD_ADDED) {
@@ -49,6 +69,13 @@ bool handle_events(SDL_Window* window, const game::Game& game) {
             }
         } else if (event.type == SDL_EVENT_GAMEPAD_REMOVED) {
             SDL_CloseGamepad(SDL_GetGamepadFromID(event.gdevice.which));
+        } else if (event.type == SDL_EVENT_AUDIO_DEVICE_ADDED ||
+                   event.type == SDL_EVENT_AUDIO_DEVICE_REMOVED ||
+                   event.type == SDL_EVENT_AUDIO_DEVICE_FORMAT_CHANGED) {
+            // The sound can come from another device now.
+            set_output_delay(game, audio);
+        } else if (event.type == SDL_EVENT_WINDOW_DISPLAY_CHANGED) {
+            set_picture_delay(game, window);
         }
     }
     return open;
@@ -93,6 +120,7 @@ AudioDevice open_audio(const game::Game& game, Uint32 sample_rate, Uint32 channe
     if (rkau_sdl3_device_open(game.audio(), sample_rate, channel_count, &device) != RKAU_OK) {
         fail("the game has no sound");
     }
+    set_output_delay(game, device);
     return AudioDevice(device);
 }
 
@@ -108,6 +136,10 @@ bool run_window(SDL_GPUDevice* gpu, const Options& options) {
         return fail("cannot open the window");
     }
     const ClaimedWindow claimed(window.get(), ReleaseWindow{gpu});
+    // With fewer frames that wait for the GPU, the player sees each one sooner.
+    if (!SDL_SetGPUAllowedFramesInFlight(gpu, 1)) {
+        return fail("cannot set up the frames");
+    }
     rkui_sdl3_gpu_renderer* made = nullptr;
     if (rkui_sdl3_gpu_renderer_create(gpu, SDL_GetGPUSwapchainTextureFormat(gpu, window.get()),
                                       &made) != RKUI_OK) {
@@ -127,11 +159,12 @@ bool run_window(SDL_GPUDevice* gpu, const Options& options) {
         return false;
     }
     const AudioDevice audio = open_audio(*game, sample_rate, channel_count);
+    set_picture_delay(*game, window.get());
 
     constexpr Uint32 hidden_delay = 16;
     int drawn = 0;
     Uint64 last = SDL_GetTicksNS();
-    while (handle_events(window.get(), *game) && !game->wants_quit() &&
+    while (handle_events(window.get(), *game, audio.get()) && !game->wants_quit() &&
            (options.frames == 0 || drawn < options.frames)) {
         const Uint64 now = SDL_GetTicksNS();
         const float delta_time =

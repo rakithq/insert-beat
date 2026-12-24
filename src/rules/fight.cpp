@@ -41,7 +41,11 @@ Fight::Fight(std::uint64_t seed, std::span<const PackRow> pack) : random_(seed) 
 void Fight::start_turn() {
     state_.energy = energy_in_a_turn;
     state_.next_action = enemies::claw_machine.actions[action_];
-    for (int drawn = 0; drawn < cards_in_a_turn; ++drawn) {
+    draw(cards_in_a_turn);
+}
+
+void Fight::draw(int cards) {
+    for (int drawn = 0; drawn < cards; ++drawn) {
         if (draw_pile_.empty()) {
             std::swap(draw_pile_, used_pile_);
             mix(draw_pile_, random_);
@@ -55,21 +59,38 @@ void Fight::start_turn() {
     state_.cards_left = static_cast<int>(draw_pile_.size());
 }
 
-bool Fight::play(std::size_t place) {
+std::optional<PlayedCard> Fight::play(std::size_t place, bool on_beat) {
     if (state_.outcome != Outcome::open || place >= state_.hand.size() ||
         state_.hand[place].energy > state_.energy) {
-        return false;
+        return std::nullopt;
     }
-    const Card card = state_.hand[place];
+    PlayedCard played{.card = state_.hand[place]};
+    const Card& card = played.card;
     state_.hand.erase(state_.hand.begin() + static_cast<std::ptrdiff_t>(place));
-    used_pile_.push_back(card);
     state_.energy -= card.energy;
-    state_.block += card.block;
-    state_.enemy_health = std::max(state_.enemy_health - card.damage, 0);
+
+    played.on_beat = on_beat || state_.next_on_beat;
+    state_.next_on_beat = card.next_on_beat;
+    state_.lamps = played.on_beat ? state_.lamps + 1 : 0;
+    played.overdrive = state_.lamps == cards_for_overdrive;
+    if (played.overdrive) {
+        state_.lamps = 0;
+    }
+    int times = 0;
+    if (played.on_beat) {
+        times = played.overdrive ? 2 : 1;
+    }
+
+    state_.block += card.block + (times * card.bonus.block);
+    played.damage = std::min(card.damage + (times * card.bonus.damage), state_.enemy_health);
+    state_.enemy_health -= played.damage;
     if (state_.enemy_health == 0) {
         state_.outcome = Outcome::won;
     }
-    return true;
+    draw(times * card.bonus.cards);
+    // After the draw, so that a card does not draw itself.
+    used_pile_.push_back(card);
+    return played;
 }
 
 std::optional<EnemyTurn> Fight::end_turn() {

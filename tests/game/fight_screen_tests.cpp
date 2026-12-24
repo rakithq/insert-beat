@@ -33,11 +33,11 @@ TEST_CASE("the hand shows the cards of the fight with their name, energy and eff
     TestGame game({.seed = 7, .start_with_fight = true});
     REQUIRE(game.game != nullptr);
     REQUIRE(game.update());
-    CHECK(game.text_of("card-0") == "1 Quick jab 6 damage");
-    CHECK(game.text_of("card-1") == "1 Quick jab 6 damage");
-    CHECK(game.text_of("card-2") == "1 Coin shield Block 5");
-    CHECK(game.text_of("card-3") == "1 Coin shield Block 5");
-    CHECK(game.text_of("card-4") == "1 Quick jab 6 damage");
+    CHECK(game.text_of("card-0") == "1 Quick jab 6 damage On the beat +3 damage");
+    CHECK(game.text_of("card-1") == "1 Quick jab 6 damage On the beat +3 damage");
+    CHECK(game.text_of("card-2") == "1 Coin shield Block 5 On the beat +3 block");
+    CHECK(game.text_of("card-3") == "1 Coin shield Block 5 On the beat +3 block");
+    CHECK(game.text_of("card-4") == "1 Quick jab 6 damage On the beat +3 damage");
     CHECK(game.problems.empty());
 }
 
@@ -56,7 +56,7 @@ TEST_CASE("the first press chooses a card, and the second press plays it") {
     CHECK(game.text_of("enemy-health") == "44 / 50");
     CHECK(game.count(".light.on") == 2);
     CHECK(game.count(".card") == 4);
-    CHECK(game.text_of("card-1") == "1 Coin shield Block 5");
+    CHECK(game.text_of("card-1") == "1 Coin shield Block 5 On the beat +3 block");
     CHECK(game.problems.empty());
 }
 
@@ -625,4 +625,36 @@ TEST_CASE("Back to the title shows the title screen, and Play works again") {
     accept(game);
     CHECK(game.shows("end-turn"));
     CHECK(game.problems.empty());
+}
+
+TEST_CASE("with no music the ring rests, and each card misses the beat") {
+    TestGame game({.seed = 7, .start_with_fight = true});
+    REQUIRE(game.game != nullptr);
+    REQUIRE(game.update());
+    CHECK(game.count(".beat.rests") == 1);
+    CHECK(game.count(".mark") == 0);
+    CHECK(!game.shows("verdict"));
+    press_twice(game, "card-0");
+    CHECK(game.text_of("verdict") == "Missed");
+    CHECK(game.count(".lamp") == 4);
+    CHECK(game.count(".lamp.on") == 0);
+    CHECK(game.problems.empty());
+}
+
+TEST_CASE("Metronome tells its effect and its bonus, and the hand shows that the next card is "
+          "sure") {
+    TestGame game({.seed = 7, .start_with_fight = true});
+    REQUIRE(game.game != nullptr);
+    REQUIRE(game.update());
+    game.click("end-turn");
+    wait(game, enemy_time);
+    CHECK(game.text_of("card-2") == "0 Metronome Next card is on the beat On the beat Draw 1 card");
+    CHECK(game.count(".hand.sure") == 0);
+    press_twice(game, "card-2");
+    CHECK(game.count(".hand.sure") == 1);
+    CHECK(game.text_of("verdict") == "Missed");
+    press_twice(game, "card-0");
+    CHECK(game.count(".hand.sure") == 0);
+    CHECK(game.text_of("verdict") == "On the beat!");
+    CHECK(game.count(".lamp.on") == 1);
 }

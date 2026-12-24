@@ -2,7 +2,7 @@
 # that a test can use with no window are in their own library.
 add_library(insert_beat_input STATIC input.cpp options.cpp)
 target_include_directories(insert_beat_input PUBLIC "${PROJECT_SOURCE_DIR}/src")
-target_link_libraries(insert_beat_input PUBLIC rakit::ui SDL3::SDL3)
+target_link_libraries(insert_beat_input PUBLIC insert_beat_game SDL3::SDL3)
 
 add_executable(insert_beat main.cpp frame.cpp log.cpp screenshot.cpp window.cpp)
 target_link_libraries(insert_beat PRIVATE

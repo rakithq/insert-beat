@@ -2,6 +2,7 @@
 #pragma once
 
 #include "game/game.hpp"
+#include "rakit_audio.h"
 #include "rakit_audio_debug.h"
 #include "rakit_test.hpp"
 
@@ -24,6 +25,8 @@ struct TestGameOptions {
     std::string assets_folder = INSERT_BEAT_ASSETS;
     std::uint64_t seed = 0;
     bool start_with_fight = false;
+    // All zero: there is no beat.
+    rkau_clock clock{};
 };
 
 struct TestGame {
@@ -35,6 +38,7 @@ struct TestGame {
         options.assets_folder = std::move(test.assets_folder);
         options.seed = test.seed;
         options.start_with_fight = test.start_with_fight;
+        options.clock = test.clock;
         options.log = [this](std::string_view problem) {
             std::printf("%.*s\n", static_cast<int>(problem.size()), problem.data());
             problems.emplace_back(problem);
@@ -69,13 +73,16 @@ struct TestGame {
         float y;
     };
 
-    // The box of the element with its border, in pixels of the screen.
-    [[nodiscard]] rkui_rect box_of(std::string_view id) const {
+    [[nodiscard]] rkui_element_layout layout_of(std::string_view id) const {
         rkui_element_layout layout{};
         layout.struct_size = sizeof(layout);
         CHECK(rkui_element_get_layout(game->ui(), find(id), &layout) == RKUI_OK);
-        return layout.border_box;
+        return layout;
     }
+
+    // The box of the element with its border, in pixels of the screen. It does not
+    // have the CSS transforms in it.
+    [[nodiscard]] rkui_rect box_of(std::string_view id) const { return layout_of(id).border_box; }
 
     [[nodiscard]] Point middle_of(std::string_view id) const {
         const rkui_rect box = box_of(id);
