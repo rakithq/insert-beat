@@ -12,7 +12,11 @@ namespace insert_beat::rules {
 // The generator is PCG32 (https://www.pcg-random.org).
 class Random {
   public:
-    explicit Random(std::uint64_t seed) noexcept;
+    // The sequence of the reference program of PCG.
+    static constexpr std::uint64_t usual_sequence = 54;
+
+    // Two generators with the same seed and other sequences have nothing in common.
+    explicit Random(std::uint64_t seed, std::uint64_t sequence = usual_sequence) noexcept;
 
     // The next number, from 0 to 2^32 - 1.
     [[nodiscard]] std::uint32_t next() noexcept;
@@ -21,6 +25,8 @@ class Random {
     [[nodiscard]] std::uint32_t below(std::uint32_t bound) noexcept;
 
   private:
+    // It selects the sequence, and it is odd.
+    std::uint64_t increment_ = 1;
     std::uint64_t state_ = 0;
 };
 

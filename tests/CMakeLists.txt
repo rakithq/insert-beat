@@ -16,7 +16,8 @@ function(insert_beat_add_test name)
 endfunction()
 
 insert_beat_add_test(insert_beat_rules_tests
-    SOURCES rules/balance_tests.cpp rules/card_tests.cpp rules/fight_tests.cpp rules/random_tests.cpp
+    SOURCES rules/balance_tests.cpp rules/card_tests.cpp rules/enemy_tests.cpp
+            rules/fight_tests.cpp rules/random_tests.cpp
     LIBRARIES insert_beat_rules)
 
 if(UNIX)

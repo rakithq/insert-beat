@@ -8,18 +8,15 @@ namespace insert_beat::rules {
 namespace {
 
 constexpr std::uint64_t multiplier = 6364136223846793005U;
-// PCG32 has many sequences, and an odd increment selects one. A fight needs only
-// one: this is sequence 54, the one of the reference program.
-constexpr std::uint64_t increment = (54U << 1U) | 1U;
 
 } // namespace
 
-Random::Random(std::uint64_t seed) noexcept
-    : state_(((increment + seed) * multiplier) + increment) {}
+Random::Random(std::uint64_t seed, std::uint64_t sequence) noexcept
+    : increment_((sequence << 1U) | 1U), state_(((increment_ + seed) * multiplier) + increment_) {}
 
 std::uint32_t Random::next() noexcept {
     const std::uint64_t old = state_;
-    state_ = (old * multiplier) + increment;
+    state_ = (old * multiplier) + increment_;
     // The output function "XSH RR" of PCG: a xorshift, then a rotation by the
     // five highest bits.
     constexpr unsigned rotation_shift = 59;
