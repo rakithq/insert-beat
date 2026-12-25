@@ -188,6 +188,23 @@ games, so no fight was in danger. Only the damage of these two enemies went up, 
 a third. Their health, the claw machine and all cards stayed the same: more health would
 only make the fights longer.
 
+With "Continue?", each of these games reaches the end, also the ones of the weakest
+players. The second row of each player is the average number of points at the end. Each
+number comes from 1,000 games, too:
+
+| Player | | Never | 40% | 70% | 95% |
+| --- | --- | --- | --- | --- | --- |
+| Careful | Average (and most) continues | 0.03 (1) | 0 | 0 | 0 |
+| | Score | 3,565 | 4,061 | 4,818 | 5,428 |
+| Careless | Average (and most) continues | 0.66 (4) | 0.14 (2) | 0.01 (1) | 0 |
+| | Score | 3,003 | 3,620 | 4,409 | 5,062 |
+| Careless, with no prize counter | Average (and most) continues | 1.53 (4) | 0.79 (3) | 0.20 (2) | 0.03 (1) |
+| | Score | 2,508 | 3,188 | 3,987 | 4,708 |
+| Plays always the first card, takes no new one | Average (and most) continues | 3.21 (6) | 1.40 (4) | 0.48 (3) | 0.08 (1) |
+| | Score | 1,668 | 2,934 | 4,104 | 4,978 |
+
+So nobody gets stuck, and more cards on the beat give more points to each of them.
+
 To see all tables, run `insert_beat_rules_tests tables`. The same tests fail when a new
 number breaks one of these promises.
 
@@ -201,6 +218,9 @@ The way is a straight line, with a few short lines of story between the parts:
 4. Choose 1 of 3 new cards, then go to the prize counter
 5. The oldest machine
 6. End screen with your score
+
+Before each machine and before the end screen, a story screen shows three short lines.
+One press skips it. It does not come again after "Continue?".
 
 Your health goes with you from fight to fight. After each fight, you get 10
 health back, up to 50. After the last fight you get nothing, because nothing comes
@@ -236,10 +256,17 @@ sells three things:
 
 ### When you lose
 
-The "Continue?" screen counts down from 9 to 0 on the beat. The countdown is only
-for show: at 0 it waits for you. When you continue, the same fight starts again
-with the same cards and full health. The enemy has 10% less health for each time
-that you continue in this fight, so nobody gets stuck.
+The "Continue?" screen counts down from 9 to 0, one number for each beat of the music
+that you hear. The countdown is only for show: at 0 it waits for you, and both buttons
+work all the time. With no audio device, it counts with 120 beats per minute.
+
+- **Continue** starts the same fight again, with the same pack and with full health. Your
+  tokens stay as they are, and the cards come in another order.
+- The enemy starts with 10% less of its full health for each time that you continue in
+  this fight: 90%, 80% and so on, but never less than 10%. So nobody gets stuck. The next
+  enemy has its full health again.
+- The oldest machine wakes up at half of the health that it has at the start of this try.
+- **Back to the title** ends the game, and there is no score.
 
 ### Score
 
@@ -250,6 +277,14 @@ that you continue in this fight, so nobody gets stuck.
 | Each overdrive | 100 |
 | Each health point left at the end | 20 |
 | Each "Continue?" | -500 |
+
+- The total is never below 0.
+- A card is on the beat when it gets its bonus. So the card after a Metronome counts, and
+  with the level "always on the beat" each card counts.
+- Only the cards and the overdrives of the try that won the fight count. If a lost try
+  gave points too, losing could give more than the 500 points that it costs.
+- Each "Continue?" of the game counts, in all three fights.
+- The game keeps the best score. The end screen and the title screen show it.
 
 ## Look, music and sounds
 
@@ -275,14 +310,14 @@ samples and synth sounds.
 
 | Part | Where |
 | --- | --- |
-| Calm version, 8 bars that repeat | Title, card choice, prize counter and your cards. The title screen has no music yet |
+| Calm version, 8 bars that repeat | Story, card choice, prize counter, your cards, "Continue?" and the end screen. The title screen has no music yet |
 | Drum fill, one bar | Before each fight |
 | Battle, with one lead instrument for each enemy | The three fights |
 | Second battle part | The oldest machine, from half health |
 | Win and lose endings, a few bars | End of a fight |
 
-After a won fight, the calm version follows the win ending with no break, and it plays
-until the drum fill of the next fight. All its three layers always play, 3 dB quieter
+After each fight of a game, won or lost, the calm version follows the ending with no
+break, and it plays until the drum fill of the next fight. All its three layers always play, 3 dB quieter
 than their files, so that it is a little quieter than the battle.
 
 The battle has four layers. The lamps turn them on: drums, bass and chords always
@@ -308,8 +343,9 @@ arcade. A file in the repository lists each sound with its author and link.
 | Prize counter | Cards, health and "take a card out", with prices |
 | Your cards | All cards of your pack in a grid that scrolls, with equal cards together |
 | Settings | Volumes, sound delay, beat level, movement, language, full screen |
-| Continue? | The countdown on the beat |
-| End | Your score, your best score and the credits |
+| Story | Three short lines before each machine and before the end |
+| Continue? | The countdown on the beat, and what the next try costs and changes |
+| End | Each part of your score, the total, your best score and the credits |
 
 - **First start:** the game asks you to press a button on the beat 16 times. It
   then knows the sound delay of your computer. You can skip this and do it later
@@ -325,7 +361,7 @@ arcade. A file in the repository lists each sound with its author and link.
   button that leaves it or costs something. So a double click changes nothing.
 - **Languages:** English and Indonesian. The language changes at once, also in
   the middle of a fight.
-- **Saved on the computer:** only the settings and the best score.
+- **Saved on the computer:** only the settings and the best score, each in its own file.
 
 ## Technology
 

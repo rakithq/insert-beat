@@ -10,9 +10,9 @@ interactive music) together in a real game.
 ![The title screen: a pink neon sign with the name of the game, and the buttons Play, Settings and Quit](docs/images/title-screen.png)
 
 > **Status: in work.** You can play a whole game: all three machines with music, and a
-> new card and the prize counter after the first two. Your cards are stronger on the beat,
-> and a short test fits the beat to your speakers or headphones. The story, the score and
-> a second try after a lost fight are not there yet. See
+> new card and the prize counter after the first two. After a lost fight you can continue,
+> and at the end you get a score. Your cards are stronger on the beat, and a short test
+> fits the beat to your speakers or headphones. See
 > [the game design](docs/specs/game-design.md) for the plan.
 
 ![The first fight: a claw machine with angry eyes, the health of both sides, the ring that shows the beat, four lamps and a hand of cards with their bonus for the beat](docs/images/fight.png)
@@ -33,6 +33,13 @@ weak card out of your pack.
 ![The prize counter: three cards, health and "Take a card out" with their prices. Some are dark and tell the reason, for example "2 tokens short"](docs/images/prize-counter.png)
 
 ![Your cards: all cards of the pack in a grid that scrolls](docs/images/your-cards.png)
+
+After a lost fight, the screen "Continue?" counts down on the beat of the music, but it
+waits for you at 0. Each new try of the same fight is easier, and it costs 500 points.
+
+![Continue?: a large neon 9 in a frame, the button Back to the title on the left and the button Continue on the right](docs/images/continue.png)
+
+![The end screen: a table with each part of the score, the total, the sign New best score and the credits](docs/images/end-screen.png)
 
 ## Build and play
 
@@ -71,9 +78,9 @@ These options are for tests and pictures:
 
 | Option | What it does |
 | --- | --- |
-| `--fight` | Starts with the first fight, not with the title screen |
+| `--fight` | Starts with the first fight, not with the title screen, and shows no story |
 | `--enemy dance_machine` | Each fight is against this enemy, and nothing comes after it: `claw_machine`, `dance_machine` or `oldest_machine` |
-| `--screen prize_counter` | Starts between the first two fights, with 38 health and 17 tokens: `choose_card`, `prize_counter` or `your_cards`. It does not go with `--fight` or `--enemy` |
+| `--screen prize_counter` | Starts at this screen of a whole game. Between the first two fights, with 38 health and 17 tokens: `choose_card`, `prize_counter` or `your_cards`. After a lost fight against the dance machine: `continue`. Before the first fight: `story`. After the last one: `end`. It does not go with `--fight` or `--enemy` |
 | `--cards laser,remix,remix` | Starts each game with exactly these cards, and you draw them in this order. `--cards all` gives you one of each card, mixed |
 | `--seed 7` | Gives the first game this seed. With the same choices, you get the same cards and prizes |
 | `--screenshot fight.png` | Saves a picture of the first screen, with no window |
@@ -115,13 +122,17 @@ too different, it changes nothing.
 You can skip the test. To do it again, for example with other headphones, open the
 settings.
 
-The game saves the delay and the beat level in `settings.txt`:
+### Saved files
+
+The game saves the delay and the beat level in `settings.txt`, and your best score in
+`best_score.txt`:
 
 - Windows: `%APPDATA%\Rakit\Insert Beat\`
 - Linux: `~/.local/share/Rakit/Insert Beat/`
 
-When the file is damaged or gone, the game starts as at the first time. With
-`--screenshot` or `--frames`, the game does not read or write the file.
+When the settings are damaged or gone, the game starts as at the first time. With
+`--screenshot` or `--frames`, the game does not read or write these files. With `--cards`,
+`--enemy` or `--screen`, it does not save a new best score.
 
 ## The code
 
@@ -129,7 +140,7 @@ When the file is damaged or gone, the game starts as at the first time. With
 | --- | --- |
 | [src/rules](src/rules) | The rules of the fights and of the way between them. They use only the C++ standard library. `scripts/check-rules-includes.sh` checks this. |
 | [src/game](src/game) | The screens, the music and the beat, with no window and no audio device |
-| [src/app](src/app) | The program: window, input, GPU, audio device and the file of the settings |
+| [src/app](src/app) | The program: window, input, GPU, audio device and the saved files |
 | [assets](assets) | HTML, CSS, fonts, music and sounds, and all texts of the game in [text/en.txt](assets/text/en.txt) |
 | [tests](tests) | The tests, which use the real screens and sounds |
 
