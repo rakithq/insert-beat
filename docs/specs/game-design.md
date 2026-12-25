@@ -354,7 +354,7 @@ would.
 
 | Library | Features |
 | --- | --- |
-| Rakit UI 0.5.0 | Grid, animations, shadows and gradients, data binding, gamepad focus, sound names, two languages, hot reload, the fade of a whole card as one picture, a call at the press of a button |
+| Rakit UI 0.7.0 | Grid, animations, shadows and gradients, data binding, gamepad focus, sound names, two languages, hot reload, the fade of a whole card as one picture, a call at the press of a button |
 | Rakit Audio 0.4.0 | Sound events, a mix with quieter music (ducking), reverb, pause and stop with a fade, music sections, layers, the beat that you hear, hits on the beat |
 
 ## Not in the first version

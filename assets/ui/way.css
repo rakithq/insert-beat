@@ -85,7 +85,8 @@ h1 { margin: 0; }
 .pack { position: absolute; left: 2rem; right: 2rem; top: 8.4rem; height: 25.6rem;
         box-sizing: border-box; padding: 0.9rem 1rem; overflow-y: auto; border-radius: 1rem;
         border: 0.15rem solid #7a4fa8; background-color: #140a30cc; display: grid;
-        grid-template-columns: repeat(6, 1fr); gap: 0.9rem 0; justify-items: center;
+        grid-template-columns: repeat(6, 1fr); gap: 1.2rem 0; justify-items: center;
         align-content: start;
+        .card { display: block; }
         .cost { left: 0.2rem; top: 0.2rem; }
         .chosen .card, .chosen .card:focus { transform: none; background: linear-gradient(#5a2a9a, #2a1458); } }
