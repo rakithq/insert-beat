@@ -275,7 +275,7 @@ samples and synth sounds.
 
 | Part | Where |
 | --- | --- |
-| Calm version, 8 bars that repeat | Card choice, prize counter and your cards |
+| Calm version, 8 bars that repeat | Title, card choice, prize counter and your cards. The title screen has no music yet |
 | Drum fill, one bar | Before each fight |
 | Battle, with one lead instrument for each enemy | The three fights |
 | Second battle part | The oldest machine, from half health |
