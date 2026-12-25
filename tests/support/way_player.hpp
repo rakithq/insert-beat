@@ -123,7 +123,7 @@ class WayPlayer {
         return game_->shows("end-turn") && !game_->focus().empty();
     }
 
-    void wait_until(const std::function<bool()>& done) {
+    void wait_until(const std::function<bool()>& done) const {
         constexpr int most_frames = 600;
         for (int frame = 0; frame < most_frames && !done(); ++frame) {
             hands_.wait();

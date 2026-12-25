@@ -275,10 +275,10 @@ inline constexpr std::array<std::string_view, 17> best_cards{
 };
 
 inline std::size_t best_place(const rules::CardOffer& offer) {
-    const auto best = std::ranges::min_element(offer, {}, [](const rules::Card& card) {
+    const auto rank = [](const rules::Card& card) {
         return std::ranges::find(best_cards, card.id) - best_cards.begin();
-    });
-    return static_cast<std::size_t>(best - offer.begin());
+    };
+    return static_cast<std::size_t>(std::ranges::min_element(offer, {}, rank) - offer.begin());
 }
 
 // Uses the prize counter in a sensible way: first health when it is low, then a good
