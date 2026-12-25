@@ -24,8 +24,10 @@ class Texts {
     // The text of the key, or nothing when the file does not have it.
     [[nodiscard]] std::optional<std::string_view> find(std::string_view key) const;
 
-    // The text of the key with the numbers in the places of its {} marks. A key
-    // that the file does not have gives the key itself.
+    // The text of the key with the numbers in the places of its {} marks. A mark
+    // with two words, as in "{} {card|cards}", gives the first one when the number
+    // before it is 1, and else the second one. A key that the file does not have
+    // gives the key itself.
     [[nodiscard]] std::string fill(std::string_view key, std::span<const int> numbers) const;
 
   private:

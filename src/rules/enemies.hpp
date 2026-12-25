@@ -8,6 +8,8 @@ namespace insert_beat::rules {
 
 struct EnemyAction {
     int damage = 0;
+    // The damage that the enemy stops in the next turn of the player.
+    int block = 0;
     // The enemy takes one card from the next hand of the player.
     bool grab = false;
 };

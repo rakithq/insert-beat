@@ -28,8 +28,12 @@ The player has 50 health. A turn has these steps:
 4. You end the turn, and the cards in your hand go away.
 5. The enemy acts on the beat. You only watch and listen.
 
-Block stops damage in the next action of the enemy, and then it is gone. When no
-cards are left to draw, the used cards are mixed again.
+Block stops damage in the next action of the enemy, and then it is gone. The block of
+an enemy works in the same way: it stops damage in your next turn, and then it is
+gone. When no cards are left to draw, the used cards are mixed again.
+
+You can hold at most 10 cards. When your hand is full, you draw no more, and the
+cards stay where they are.
 
 ### The beat
 
@@ -98,13 +102,34 @@ You start with 10 cards: 5 Quick jab, 4 Coin shield and 1 Metronome. The other
 
 ### Power (3)
 
-A power card works until the end of the fight.
+A power card works from the moment after you play it until the end of the fight. Two
+cards of the same kind add up.
 
 | Card | Energy | Effect | On the beat |
 | --- | --- | --- | --- |
 | High score | 2 | Your attacks do 2 more damage | +1 damage |
 | Bass boost | 2 | Each card on the beat also does 2 damage | +1 damage |
 | Neon glow | 1 | Block 2 at the start of each turn | +1 block |
+
+### How the cards work together
+
+- **Order:** a card first does its hits, and then all its other effects. When the
+  enemy has no health left, nothing more happens.
+- **Overdrive** counts each kind of bonus twice. Button mash then hits 5 times, Combo
+  starter draws 2 cards, and Drum fill gives 2 energy.
+- **High score** adds its damage to each hit of an attack, so Button mash does
+  4 damage, 3 times.
+- **Bass boost** adds one more hit after the hits of each card on the beat, also when
+  the card is no attack. High score and an overdrive do not change this hit.
+- **Block of an enemy** stops the hits one after another. Laser goes through it and
+  leaves it as it is.
+- **Neon glow** gives its first block at the start of your next turn.
+- **Extra life** and the power cards leave the fight after you play them. Your health
+  never goes over 50.
+- **Remix** changes all other cards in your hand for the same number of new cards. The
+  old cards come back only when no other card is left to draw. No card draws itself.
+- **Hold the note** also works for its own miss. A miss lights no lamp.
+- **Drum fill** can give you more than 3 energy, only for this turn.
 
 ### Check of the numbers
 
@@ -121,6 +146,11 @@ confirm it.
 
 All simulated games reached the end. A player who never hits the beat needed at
 most 3 "Continue?" screens.
+
+The tests of the rules also play many single fights with each new card and check
+these promises: with each new card, a player who never hits the beat wins against the
+claw machine. With the start pack, a player who hits the beat more often needs fewer
+turns and keeps more health.
 
 ## From fight to fight
 

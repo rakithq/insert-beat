@@ -1,4 +1,4 @@
-/* The fight against the claw machine. */
+/* The fight. */
 .line { display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
 .bar { height: 0.8rem; margin: 0.3rem 0 0.7rem; border-radius: 0.4rem; background-color: #0d0720;
        border: 0.08rem solid #7a4fa8; overflow: hidden; }
@@ -81,6 +81,9 @@
 .next.now { background-color: #6b4a00; }
 .next .more { font-size: 0.85rem; font-weight: 500; color: var(--text); }
 .held { margin-top: 0.7rem; }
+.enemy-block { display: inline-block; margin-bottom: 0.7rem; padding: 0.1rem 0.6rem;
+               border: 0.12rem solid var(--turquoise); border-radius: 0.3rem;
+               color: var(--turquoise); font-weight: bold; }
 
 /* The player. */
 .player-info { position: absolute; left: 1.5rem; top: 24.2rem; width: 9rem; }
@@ -88,10 +91,22 @@
 .light { width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 0.12rem solid #2ff3e088;
          background-color: #0d2a3a; }
 .light.on { background-color: var(--turquoise); box-shadow: 0 0 0.7rem var(--turquoise); }
+/* Drum fill can give more energy than the three lights show. */
+.small .light { width: 0.8rem; height: 0.8rem; }
+.lights.small { gap: 0.3rem; align-items: center; }
+.more-energy { color: var(--turquoise); font-weight: bold; line-height: 1.4rem; }
 .overdrive-name { font-weight: bold; margin-bottom: 0.25rem; }
 .block { min-width: 1.6rem; padding: 0.05rem 0.4rem; text-align: center; border-radius: 0.3rem;
          border: 0.12rem solid #2ff3e044; }
 .block.on { border-color: var(--turquoise); color: var(--turquoise); }
+
+/* What still works, from the cards that the player played. The numbers of the hits
+ * need the place below. */
+.effects { position: absolute; left: 1.5rem; bottom: 18.2rem; width: 22rem; display: flex;
+           flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+.active { padding: 0.15rem 0.6rem; border-left: 0.3rem solid var(--kind); border-radius: 0.3rem;
+          background-color: #1c0f3f; }
+.active b { color: var(--kind); }
 
 .turn { position: absolute; right: 1.5rem; bottom: 1.6rem; width: 9rem; }
 #end-turn { width: 100%; margin-top: 0.7rem; font-size: 1.15rem; padding: 0.8rem 0.5rem; }
@@ -101,13 +116,21 @@
  * time. */
 .numbers { position: absolute; }
 .numbers.at-enemy { left: 34rem; top: 9rem; }
-.numbers.at-player { left: 4rem; top: -3.4rem; }
+.numbers.at-player, .numbers.at-health { left: 4rem; top: -3.4rem; }
 .number { position: absolute; left: 0; top: 0; }
-/* Two hits can sound at the same time, so their numbers need their own places. */
-.number:nth-child(2) { top: 3.6rem; }
-.number:nth-child(3) { top: 7.2rem; }
+/* Many hits show at the same time, so their numbers need their own places. */
+.at-enemy .number:nth-child(2) { top: 3.5rem; }
+.at-enemy .number:nth-child(3) { left: -7.5rem; }
+.at-enemy .number:nth-child(4) { left: -7.5rem; top: 3.5rem; }
+.at-enemy .number:nth-child(5) { top: 7rem; }
+.at-enemy .number:nth-child(6) { left: -7.5rem; top: 7rem; }
+.at-enemy .number:nth-child(7) { top: -3.5rem; }
+.at-enemy .number:nth-child(8) { left: -7.5rem; top: -3.5rem; }
+.at-health .number:nth-child(2) { left: 4.5rem; }
 .number p { font-size: 2.6rem; font-weight: bold; color: #fff3b0; white-space: nowrap;
             text-shadow: 0 0 0.5rem #ff2e88, 0 0 0.2rem #000000; animation: number 0.9s forwards; }
+.number.from-bass p { color: #e4d6ff; text-shadow: 0 0 0.5rem #7a3cff, 0 0 0.2rem #000000; }
+.number p.got { color: #7dff9b; text-shadow: 0 0 0.5rem #0f7a3a, 0 0 0.2rem #000000; }
 .number p.blocked { font-size: 1.6rem; color: var(--turquoise); }
 @keyframes number {
   from { transform: scale(0.6); }
@@ -120,16 +143,50 @@
 .attack { --kind: var(--pink); }
 .defence { --kind: var(--turquoise); }
 .rhythm { --kind: var(--yellow); }
+.power { --kind: var(--violet); }
 
 .hand { position: absolute; left: 10.8rem; right: 10.8rem; top: 24.5rem; display: flex;
         justify-content: center; gap: 0.2rem; }
 /* 6 and 7 cards are narrower, so that no card hides the text of another one. */
 .hand.full .card { width: 6.7rem; }
-.hand.full .effect { left: 0.2rem; right: 0.2rem; font-size: 0.85rem; }
+.hand.full .words { left: 0.1rem; right: 0.1rem; }
+.hand.full .name { font-size: 0.87rem; }
+.hand.full .effect { font-size: 0.85rem; }
 .hand.crowded .card { width: 5.8rem; }
-.hand.crowded .name { font-size: 0.9rem; }
+.hand.crowded .picture { top: 0.3rem; transform: scale(0.8); }
+.hand.crowded .words { top: 3.5rem; }
+.hand.crowded .name { font-size: 0.9rem; line-height: 1rem; }
 .hand.crowded .effect { font-size: 0.8rem; line-height: 0.95rem; }
 .hand.crowded .bonus { left: 0.2rem; right: 0.2rem; }
+/* 8 to 10 cards show only their energy, picture and name. The card that the
+ * player looks at has its full size and lies over its neighbours. The place of a
+ * card never moves, so a second click always finds the same card. */
+.hand.narrow { left: 11.6rem; right: 11.6rem; }
+.hand.narrow .place { flex: 0 1 5.1rem; min-width: 0; }
+.hand.narrow .card { width: 100%; }
+.narrow .cost { left: 50%; margin-left: -0.95rem; top: -0.8rem; }
+.hand.narrow .picture { top: 1.2rem; transform: scale(0.7); }
+.hand.narrow .words { left: 0; right: 0; top: 4.9rem; }
+.hand.narrow .name { font-size: 0.7rem; line-height: 0.95rem; }
+.narrow .effect, .narrow .bonus { display: none; }
+.narrow .place:focus-within { z-index: 1; }
+.narrow .place.chosen { z-index: 2; }
+.narrow .place:hover { z-index: 3; }
+.hand.narrow :is(.place:hover .card, .chosen .card, .card:focus-visible) {
+  width: 5.8rem; margin-left: calc(50% - 2.9rem);
+  .picture { top: 0.3rem; transform: scale(0.8); }
+  .words { left: 0.2rem; right: 0.2rem; top: 3.5rem; }
+  .name { font-size: 0.9rem; line-height: 1rem; }
+  .cost { left: -0.5rem; margin-left: 0; top: -0.5rem; }
+  .effect, .bonus { display: block; }
+}
+/* At the ends of the hand, the wide card must not hide what is beside the hand. */
+.hand.narrow .place:first-child :is(.card:hover, .card:focus-visible) { margin-left: 0; }
+.hand.narrow .place:first-child.chosen .card { margin-left: 0; }
+.hand.narrow .place:last-child :is(.card:hover, .card:focus-visible) {
+  margin-left: calc(100% - 5.8rem);
+}
+.hand.narrow .place:last-child.chosen .card { margin-left: calc(100% - 5.8rem); }
 .place { transition: transform 0.12s; }
 .place.taken { animation: taken 0.8s forwards; }
 @keyframes taken {
@@ -156,10 +213,14 @@
 .cost { position: absolute; left: -0.5rem; top: -0.5rem; width: 1.9rem; height: 1.9rem;
         line-height: 1.8rem; border-radius: 50%; background-color: var(--kind); color: #140a30;
         text-align: center; font-size: 1.15rem; }
-.picture { position: absolute; left: 50%; margin-left: -3.85rem; width: 7.7rem; top: 0.6rem; height: 3.6rem; }
-.name { position: absolute; left: 0.2rem; right: 0.2rem; top: 4rem; font-size: 1.05rem; }
-.effect { position: absolute; left: 0.4rem; right: 0.4rem; top: 5.35rem; font-size: 0.95rem;
-          line-height: 1.1rem; font-weight: 500; }
+/* A power card also has another form, not only another colour. */
+.card.power { border-radius: 0.15rem; }
+.power .cost { border-radius: 0.2rem; }
+.picture { position: absolute; left: 50%; margin-left: -3.85rem; width: 7.7rem; top: 0.4rem;
+           height: 3.6rem; }
+.words { position: absolute; left: 0.2rem; right: 0.2rem; top: 4rem; }
+.name { font-size: 1.05rem; line-height: 1.3rem; }
+.effect { font-size: 0.95rem; line-height: 1.1rem; font-weight: 500; }
 .bonus { position: absolute; left: 0.4rem; right: 0.4rem; bottom: 0.4rem; padding: 0.2rem 0;
          border-radius: 0.35rem; background-color: var(--yellow); color: #140a30;
          font-size: 0.8rem; line-height: 0.95rem; }
@@ -167,7 +228,7 @@
 /* After Metronome, the bonus is sure. */
 .sure .bonus { box-shadow: 0 0 0.8rem 0.1rem var(--yellow); }
 
-/* The pictures: each card has two shapes. */
+/* The pictures: each card has up to three shapes. */
 .shape { position: absolute; }
 .quick_jab .a { left: 2.85rem; top: 0.7rem; width: 2rem; height: 2rem; background-color: var(--kind);
                 transform: rotate(45deg); }
@@ -181,6 +242,102 @@
                 background-color: var(--kind); border-radius: 0.2rem; }
 .metronome .b { left: 3.65rem; top: 0; width: 0.4rem; height: 2.9rem; background-color: #fff3b0;
                 border-radius: 0.2rem; transform: rotate(18deg); }
+.button_mash .a { left: 2.35rem; top: 2.1rem; width: 3rem; height: 0.9rem;
+                  background-color: #8a2160; border-radius: 0.3rem; }
+.button_mash .b { left: 2.85rem; top: 1rem; width: 2rem; height: 1.3rem;
+                  background-color: var(--kind); border-radius: 1rem 1rem 0.2rem 0.2rem; }
+.button_mash .c { left: 3.65rem; top: 0rem; width: 0.4rem; height: 0.7rem;
+                  background-color: #ffd1f0; border-radius: 0.2rem; }
+.double_tap .a { left: 2rem; top: 0.4rem; width: 2.2rem; height: 2.2rem; border-radius: 50%;
+                 border: 0.35rem solid var(--kind); }
+.double_tap .b { left: 3.5rem; top: 0.4rem; width: 2.2rem; height: 2.2rem; border-radius: 50%;
+                 border: 0.35rem solid #ffd1f0; }
+.combo_starter .a { left: 2.3rem; top: 2rem; width: 0.8rem; height: 1.1rem;
+                    background-color: var(--kind); border-radius: 0.15rem; }
+.combo_starter .b { left: 3.45rem; top: 1.3rem; width: 0.8rem; height: 1.8rem;
+                    background-color: var(--kind); border-radius: 0.15rem; }
+.combo_starter .c { left: 4.6rem; top: 0.4rem; width: 0.8rem; height: 2.7rem;
+                    background-color: #ffd1f0; border-radius: 0.15rem; }
+.token_toss .a { left: 3.5rem; top: 0.4rem; width: 2.4rem; height: 2.4rem;
+                 background-color: var(--kind); border-radius: 50%; }
+.token_toss .b { left: 4.4rem; top: 1.3rem; width: 0.6rem; height: 0.6rem;
+                 background-color: #140a30; transform: rotate(45deg); }
+.token_toss .c { left: 1.5rem; top: 1.45rem; width: 1.6rem; height: 0.3rem;
+                 background-color: #ffd1f0; border-radius: 0.15rem; }
+.heavy_kick .a { left: 2.7rem; top: 0.1rem; width: 1.1rem; height: 2.2rem;
+                 background-color: var(--kind); border-radius: 0.2rem; }
+.heavy_kick .b { left: 2.7rem; top: 2rem; width: 2.5rem; height: 1rem;
+                 background-color: var(--kind); border-radius: 0.2rem 0.8rem 0.2rem 0.2rem; }
+.heavy_kick .c { left: 5.6rem; top: 1.2rem; width: 0.3rem; height: 1.9rem;
+                 background-color: #ffd1f0; border-radius: 0.15rem; transform: rotate(12deg); }
+.laser .a { left: 1.4rem; top: 1rem; width: 1.2rem; height: 1.4rem; background-color: var(--kind);
+            border-radius: 0.2rem; }
+.laser .b { left: 4.4rem; top: 0.3rem; width: 0.6rem; height: 2.8rem; background-color: #2ff3e066;
+            border-radius: 0.2rem; }
+.laser .c { left: 2.6rem; top: 1.55rem; width: 3.8rem; height: 0.3rem; background-color: #ffd1f0;
+            border-radius: 0.15rem; box-shadow: 0 0 0.6rem var(--kind); }
+.final_round .a { left: 2.75rem; top: 0.5rem; width: 2.2rem; height: 2.2rem;
+                  background-color: var(--kind); }
+.final_round .b { left: 2.75rem; top: 0.5rem; width: 2.2rem; height: 2.2rem;
+                  background-color: var(--kind); transform: rotate(45deg); }
+.final_round .c { left: 3.35rem; top: 1.1rem; width: 1rem; height: 1rem; background-color: #ffd1f0;
+                  border-radius: 50%; }
+.side_step .a { left: 1.9rem; top: 0.5rem; width: 2rem; height: 2rem; border-radius: 50%;
+                border: 0.15rem solid #2ff3e066; }
+.side_step .b { left: 3.8rem; top: 0.5rem; width: 2rem; height: 2rem; border-radius: 50%;
+                background-color: var(--kind); }
+.side_step .c { left: 2.7rem; top: 2.85rem; width: 2.3rem; height: 0.25rem;
+                background-color: #c9fffa; border-radius: 0.15rem; }
+.screen_saver .a { left: 2.1rem; top: 0.2rem; width: 3.5rem; height: 2.4rem; border-radius: 0.3rem;
+                   border: 0.25rem solid var(--kind); }
+.screen_saver .b { left: 3.1rem; top: 2.75rem; width: 1.5rem; height: 0.35rem;
+                   background-color: var(--kind); border-radius: 0.15rem; }
+.screen_saver .c { left: 3.9rem; top: 0.85rem; width: 1rem; height: 0.6rem;
+                   background-color: var(--pink); border-radius: 0.15rem; }
+.tilt_guard .a { left: 2.5rem; top: 0.1rem; width: 2.7rem; height: 3rem;
+                 background-color: var(--kind); border-radius: 0.3rem 0.3rem 1.35rem 1.35rem; }
+.tilt_guard .b { left: 2.85rem; top: 0.45rem; width: 2rem; height: 2.3rem;
+                 background-color: #140a30; border-radius: 0.15rem 0.15rem 1rem 1rem; }
+.tilt_guard .c { left: 3.6rem; top: 0.8rem; width: 0.5rem; height: 1.5rem;
+                 background-color: #c9fffa; border-radius: 0.2rem; transform: rotate(22deg); }
+.extra_life .a { left: 3.4rem; top: 0.2rem; width: 0.9rem; height: 2.8rem;
+                 background-color: var(--kind); border-radius: 0.2rem; }
+.extra_life .b { left: 2.45rem; top: 1.15rem; width: 2.8rem; height: 0.9rem;
+                 background-color: var(--kind); border-radius: 0.2rem; }
+.drum_fill .a { left: 2.35rem; top: 1.5rem; width: 3rem; height: 1.6rem;
+                background-color: var(--kind); border-radius: 0.3rem; }
+.drum_fill .b { left: 1.9rem; top: 0.7rem; width: 2.2rem; height: 0.25rem;
+                background-color: #fff3b0; border-radius: 0.15rem; transform: rotate(24deg); }
+.drum_fill .c { left: 3.6rem; top: 0.7rem; width: 2.2rem; height: 0.25rem;
+                background-color: #fff3b0; border-radius: 0.15rem; transform: rotate(-24deg); }
+.remix .a { left: 2.5rem; top: 0.5rem; width: 1.6rem; height: 2.3rem; border-radius: 0.25rem;
+            border: 0.2rem solid var(--kind); transform: rotate(-14deg); }
+.remix .b { left: 3.7rem; top: 0.5rem; width: 1.6rem; height: 2.3rem; border-radius: 0.25rem;
+            background-color: var(--kind); transform: rotate(14deg); }
+.hold_the_note .a { left: 2.3rem; top: 2rem; width: 1.4rem; height: 1.1rem; border-radius: 50%;
+                    background-color: var(--kind); }
+.hold_the_note .b { left: 3.4rem; top: 0.3rem; width: 0.3rem; height: 2.3rem;
+                    background-color: var(--kind); }
+.hold_the_note .c { left: 3.4rem; top: 0.3rem; width: 2.6rem; height: 0.55rem;
+                    background-color: #fff3b0; border-radius: 0 0.25rem 0.25rem 0; }
+.high_score .a { left: 3.35rem; top: 0.3rem; width: 1rem; height: 2.8rem;
+                 background-color: var(--kind); }
+.high_score .b { left: 2.2rem; top: 1.3rem; width: 1rem; height: 1.8rem;
+                 background-color: #e4d6ff; }
+.high_score .c { left: 4.5rem; top: 1.9rem; width: 1rem; height: 1.2rem;
+                 background-color: #e4d6ff; }
+.bass_boost .a { left: 2.55rem; top: 0.05rem; width: 2.6rem; height: 3.1rem; border-radius: 0.4rem;
+                 border: 0.25rem solid var(--kind); }
+.bass_boost .b { left: 3.1rem; top: 1.3rem; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+                 background-color: var(--kind); }
+.bass_boost .c { left: 3.55rem; top: 0.45rem; width: 0.6rem; height: 0.6rem; border-radius: 50%;
+                 background-color: #e4d6ff; }
+.neon_glow .a { left: 2.6rem; top: 0.1rem; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+                border: 0.25rem solid #e4d6ff; box-shadow: 0 0 0.7rem var(--kind); }
+.neon_glow .b { left: 3.35rem; top: 2.7rem; width: 1rem; height: 0.45rem;
+                background-color: var(--kind); border-radius: 0.15rem; }
+.neon_glow .c { left: 3.4rem; top: 0.9rem; width: 0.9rem; height: 0.9rem; border-radius: 50%;
+                background-color: #e4d6ff; box-shadow: 0 0 0.6rem 0.2rem var(--kind); }
 
 /* The end of the fight. */
 /* It covers only the machine. Its last button is higher than Play on the title

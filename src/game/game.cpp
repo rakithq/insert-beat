@@ -10,6 +10,7 @@
 #include "game/title_screen.hpp"
 #include "rakit_ui.h"
 #include "rakit_ui_desktop.h"
+#include "rules/fight.hpp"
 
 #include <cstddef>
 #include <format>
@@ -107,7 +108,8 @@ bool Game::open_title() {
 
 bool Game::open_fight() {
     screen_.reset();
-    screen_ = FightScreen::create(ui(), *audio_, options_.assets_folder, options_.seed++);
+    rules::Fight fight(options_.seed++, options_.pack, options_.enemy, options_.pack_order);
+    screen_ = FightScreen::create(ui(), *audio_, options_.assets_folder, std::move(fight));
     if (screen_ == nullptr) {
         return fail("cannot load the fight");
     }

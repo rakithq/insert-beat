@@ -18,6 +18,7 @@
 #include <vector>
 
 using insert_beat::game::BeatLevel;
+using insert_beat::test::check_texts_of_hand;
 using insert_beat::test::PlayedGame;
 using insert_beat::test::TestGame;
 
@@ -236,7 +237,7 @@ int number_in(const std::string& text) {
 struct Numbers {
     int sum = 0;
     int last_health = 50;
-    std::array<bool, 3> showed{};
+    std::array<bool, 8> showed{};
 
     void look(const PlayedGame& play) {
         const int health = number_in(play.game.text_of("enemy-health"));
@@ -619,32 +620,6 @@ TEST_CASE("an overdrive lights all four lamps for a moment, and then they start 
     play.play_card("card-0", true);
     CHECK(play.game.count(".lamp.on") == 1);
 }
-
-namespace {
-
-// All texts of each card are in the card, one below the other, and no card is
-// over another one.
-void check_texts_of_hand(const TestGame& game, int count) {
-    REQUIRE(game.count(".card") == count);
-    const rkui_rect block = game.box_of("block");
-    float left = block.x + block.width;
-    for (int place = 0; place < count; ++place) {
-        const rkui_rect card = game.box_of(std::format("card-{}", place));
-        CHECK(card.x >= left);
-        left = card.x + card.width;
-        float top = card.y;
-        for (const std::string_view part : {"name", "effect", "bonus"}) {
-            const auto text = game.layout_of(std::format("{}-{}", part, place));
-            CHECK(text.scroll_width <= text.border_box.width + 0.5F);
-            CHECK(text.border_box.y >= top);
-            top = text.border_box.y + text.border_box.height;
-        }
-        CHECK(top <= card.y + card.height);
-    }
-    CHECK(left <= game.box_of("end-turn").x);
-}
-
-} // namespace
 
 // The most cards that a hand can have here: 5, the one that the claw gave back,
 // and 2 from an overdrive with Metronome.

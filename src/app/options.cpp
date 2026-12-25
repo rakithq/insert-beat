@@ -1,13 +1,21 @@
 #include "app/options.hpp"
 
+#include "rules/cards.hpp"
+#include "rules/fight.hpp"
+
+#include <algorithm>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
+#include <format>
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace insert_beat::app {
 
@@ -20,6 +28,42 @@ template <class Number> std::optional<Number> read_number(std::string_view text)
     const char* const end = begin + text.size();
     const std::from_chars_result result = std::from_chars(begin, end, number);
     return result.ec == std::errc{} && result.ptr == end ? std::optional(number) : std::nullopt;
+}
+
+std::string names_of_all_cards() {
+    std::string names;
+    for (const rules::Card& card : rules::cards::all) {
+        names += names.empty() ? "" : ", ";
+        names += card.id;
+    }
+    return names;
+}
+
+// Reads "all", or the names of cards with a comma between them. Gives the text of
+// the problem, or an empty text.
+std::string read_cards(std::string_view names, Options& options) {
+    options.pack.clear();
+    if (names == "all") {
+        for (const rules::Card& card : rules::cards::all) {
+            options.pack.push_back({.card = card, .count = 1});
+        }
+        options.pack_order = rules::PackOrder::mixed;
+        return {};
+    }
+    options.pack_order = rules::PackOrder::written;
+    for (bool more = true; more;) {
+        const std::size_t comma = std::min(names.find(','), names.size());
+        const std::string_view name = names.substr(0, comma);
+        const std::optional<rules::Card> card = rules::cards::find(name);
+        if (!card) {
+            return std::format("--cards: there is no card \"{}\". The cards are: {}", name,
+                               names_of_all_cards());
+        }
+        options.pack.push_back({.card = *card, .count = 1});
+        more = comma < names.size();
+        names.remove_prefix(more ? comma + 1 : comma);
+    }
+    return {};
 }
 
 // Puts the value of the option `name` into `options`. Gives false when the name
@@ -43,7 +87,7 @@ bool read_value(std::string_view name, std::string_view value, Options& options)
 
 } // namespace
 
-std::optional<Options> read_options(std::span<const char* const> arguments) {
+std::expected<Options, std::string> read_options(std::span<const char* const> arguments) {
     Options options;
     for (std::size_t index = 0; index < arguments.size(); ++index) {
         const std::string_view name = arguments[index];
@@ -52,13 +96,20 @@ std::optional<Options> read_options(std::span<const char* const> arguments) {
             continue;
         }
         ++index;
-        if (index == arguments.size() || !read_value(name, arguments[index], options)) {
-            return std::nullopt;
+        if (index == arguments.size()) {
+            return std::unexpected(std::string());
+        }
+        if (name == "--cards") {
+            if (std::string problem = read_cards(arguments[index], options); !problem.empty()) {
+                return std::unexpected(std::move(problem));
+            }
+        } else if (!read_value(name, arguments[index], options)) {
+            return std::unexpected(std::string());
         }
     }
     // A picture has no window, so it has no frames to count.
     if (options.frames != 0 && !options.screenshot.empty()) {
-        return std::nullopt;
+        return std::unexpected(std::string());
     }
     return options;
 }

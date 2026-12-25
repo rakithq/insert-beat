@@ -27,6 +27,9 @@ struct PlayedGameOptions {
     std::optional<double> reported_delay = std::nullopt;
     std::optional<Settings> settings = Settings{};
     bool start_with_fight = true;
+    // The cards of the player in this order. Empty: the start pack, mixed.
+    // NOLINTNEXTLINE(readability-redundant-member-init): GCC warns without it.
+    std::vector<std::string_view> cards{};
 };
 
 class PlayedGame {
@@ -36,12 +39,13 @@ class PlayedGame {
     static constexpr double frame_seconds = 1.0 / 60.0;
     static constexpr std::uint64_t start_of_clock = 5'000'000'000;
 
-    explicit PlayedGame(PlayedGameOptions options = {})
+    explicit PlayedGame(const PlayedGameOptions& options = {})
         : game({
               .seed = 7,
               .start_with_fight = options.start_with_fight,
               .clock = {.user_data = this, .now = read_clock},
               .settings = options.settings,
+              .cards = options.cards,
           }),
           output_delay_(options.output_delay) {
         if (game.game != nullptr) {

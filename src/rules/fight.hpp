@@ -1,4 +1,4 @@
-// The rules of one fight against the claw machine.
+// The rules of one fight.
 #pragma once
 
 #include "rules/cards.hpp"
@@ -15,22 +15,34 @@ namespace insert_beat::rules {
 
 constexpr int most_health = 50;
 
+constexpr int energy_in_a_turn = 3;
+
+// A draw stops when the hand has this number of cards.
+constexpr int most_cards_in_hand = 10;
+
 enum class Outcome : std::uint8_t { open, won, lost };
 
 // This card on the beat in a row is the overdrive.
 inline constexpr int cards_for_overdrive = 4;
+
+// The order of the cards in the pack at the start of a fight. "written" gives the
+// first card of the pack first, so a test or a picture knows the first hand.
+enum class PackOrder : std::uint8_t { mixed, written };
 
 // All that the player can see in a fight.
 struct FightState {
     int player_health = 0;
     // The damage that the next action of the enemy does not do.
     int block = 0;
+    // It can be more than at the start of the turn.
     int energy = 0;
     std::vector<Card> hand;
     // The number of cards that the player can draw before the used cards are
     // mixed again.
     int cards_left = 0;
     int enemy_health = 0;
+    // The damage that the enemy stops until the end of this turn.
+    int enemy_block = 0;
     EnemyAction next_action;
     // The card that the enemy took. It is in no pile until it comes back.
     std::optional<Card> held_card;
@@ -39,7 +51,21 @@ struct FightState {
     int lamps = 0;
     // The next card counts as on the beat, also when its press is not.
     bool next_on_beat = false;
+    // A miss turns no lamp off until the end of this turn.
+    bool lamps_safe = false;
+    // The sum of all power cards that the player played.
+    Powers powers{};
     Outcome outcome = Outcome::open;
+};
+
+// One hit of a card.
+struct EnemyHit {
+    // The health that the enemy lost.
+    int damage = 0;
+    // The damage that the block of the enemy stopped.
+    int blocked = 0;
+    // It is the hit of Bass boost, and not one of the card itself.
+    bool from_bass = false;
 };
 
 // What a card did.
@@ -48,8 +74,12 @@ struct PlayedCard {
     // It counted as on the beat, from its press or from the card before it.
     bool on_beat = false;
     bool overdrive = false;
-    // The health that the enemy lost.
+    // The hits in their order.
+    std::vector<EnemyHit> hits;
+    // The health that the enemy lost with all hits.
     int damage = 0;
+    // The health that the player got.
+    int health = 0;
 };
 
 // What the enemy did after the player ended the turn.
@@ -64,9 +94,11 @@ struct EnemyTurn {
 // The fight has no time and no screen: each call does its full step at once.
 class Fight {
   public:
-    // Mixes the pack and starts the first turn of the player. The same
-    // seed and the same moves give the same fight on each computer.
-    explicit Fight(std::uint64_t seed, std::span<const PackRow> pack = start_pack);
+    // Mixes the pack and starts the first turn of the player. The same seed and
+    // the same moves give the same fight on each computer. The actions of the
+    // enemy must stay at their place as long as the fight exists.
+    explicit Fight(std::uint64_t seed, std::span<const PackRow> pack = start_pack,
+                   const Enemy& enemy = enemies::claw_machine, PackOrder order = PackOrder::mixed);
 
     // Plays the card at this place in the hand (from 0). `on_beat` tells if the
     // player pressed on the beat. Gives nothing, and changes nothing, when there
@@ -82,9 +114,19 @@ class Fight {
 
   private:
     void start_turn();
-    // Moves cards from the draw pile to the hand.
-    void draw(int cards);
+    // Moves cards from the draw pile to the hand. Gives the number of cards that
+    // did not come, because the hand is full or no card is left.
+    int draw(int cards);
+    // Changes the hand for the same number of new cards and `more` cards.
+    void change_hand(int more);
+    // Hits the enemy one time, when it still has health.
+    void hit_enemy(int damage, bool through_block, bool from_bass, PlayedCard& played);
+    // `times` is how often the bonus of the card counts.
+    void do_hits(int times, PlayedCard& played);
+    // All that the card does after its hits.
+    void do_effects(int times, PlayedCard& played);
 
+    Enemy enemy_;
     FightState state_;
     // The player draws from the end.
     std::vector<Card> draw_pile_;

@@ -6,11 +6,16 @@
 #include "rakit_audio.h"
 #include "rakit_audio_debug.h"
 #include "rakit_test.hpp"
+#include "rakit_ui.h"
+#include "rules/cards.hpp"
+#include "rules/enemies.hpp"
+#include "rules/fight.hpp"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <format>
 #include <memory>
 #include <optional>
 #include <string>
@@ -32,6 +37,11 @@ struct TestGameOptions {
     rkau_clock clock{};
     // Nothing: this is the first start.
     std::optional<Settings> settings = Settings{};
+    // The cards of the player in this order, for example {"laser", "remix"}. Empty:
+    // the pack of a new game, mixed.
+    // NOLINTNEXTLINE(readability-redundant-member-init): GCC warns without it.
+    std::vector<std::string_view> cards{};
+    const rules::Enemy* enemy = nullptr;
 };
 
 struct TestGame {
@@ -47,6 +57,18 @@ struct TestGame {
         options.start_with_fight = test.start_with_fight;
         options.clock = test.clock;
         options.settings = test.settings;
+        if (!test.cards.empty()) {
+            options.pack.clear();
+            options.pack_order = rules::PackOrder::written;
+        }
+        for (const std::string_view name : test.cards) {
+            const std::optional<rules::Card> card = rules::cards::find(name);
+            REQUIRE(card.has_value());
+            options.pack.push_back({.card = *card, .count = 1});
+        }
+        if (test.enemy != nullptr) {
+            options.enemy = *test.enemy;
+        }
         options.save_settings = [this](const Settings& settings) { saved.push_back(settings); };
         options.log = [this](std::string_view problem) {
             std::printf("%.*s\n", static_cast<int>(problem.size()), problem.data());
@@ -185,5 +207,35 @@ struct TestGame {
         button(false);
     }
 };
+
+// All texts of the card in this place are in the card, one below the other.
+inline void check_texts_of_card(const TestGame& game, int place) {
+    const rkui_rect card = game.box_of(std::format("card-{}", place));
+    float top = card.y;
+    for (const std::string_view part : {"name", "effect", "bonus"}) {
+        const auto text = game.layout_of(std::format("{}-{}", part, place));
+        CHECK(text.has_box == 1);
+        CHECK(text.scroll_width <= text.border_box.width + 0.5F);
+        CHECK(text.border_box.x >= card.x);
+        CHECK(text.border_box.x + text.border_box.width <= card.x + card.width);
+        CHECK(text.border_box.y >= top);
+        top = text.border_box.y + text.border_box.height;
+    }
+    CHECK(top <= card.y + card.height);
+}
+
+// The same for each card of the hand, and no card is over another one.
+inline void check_texts_of_hand(const TestGame& game, int count) {
+    REQUIRE(game.count(".card") == count);
+    const rkui_rect block = game.box_of("block");
+    float left = block.x + block.width;
+    for (int place = 0; place < count; ++place) {
+        const rkui_rect card = game.box_of(std::format("card-{}", place));
+        CHECK(card.x >= left);
+        left = card.x + card.width;
+        check_texts_of_card(game, place);
+    }
+    CHECK(left <= game.box_of("end-turn").x);
+}
 
 } // namespace insert_beat::test

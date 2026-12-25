@@ -5,5 +5,5 @@ add_library(insert_beat_game STATIC
     settings_screen.cpp sound_delay.cpp texts.cpp title_screen.cpp)
 target_include_directories(insert_beat_game PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(insert_beat_game
-    PUBLIC rakit::ui rakit::audio
-    PRIVATE insert_beat_rules rakit::ui_desktop rakit::audio_desktop)
+    PUBLIC insert_beat_rules rakit::ui rakit::audio
+    PRIVATE rakit::ui_desktop rakit::audio_desktop)

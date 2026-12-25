@@ -4,7 +4,6 @@
 #include "game/screen.hpp"
 #include "rakit_ui.h"
 #include "rules/cards.hpp"
-#include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 
 #include <algorithm>
@@ -23,7 +22,6 @@ namespace insert_beat::game {
 namespace {
 
 constexpr std::int32_t most_player_health = rules::most_health;
-constexpr std::int32_t most_enemy_health = rules::enemies::claw_machine.health;
 
 void bind_value(rkui_item* item, std::string_view name, rkui_binding_type type, const void* data) {
     const rkui_binding binding = make_binding(type, data);
@@ -62,6 +60,11 @@ constexpr float overdrive_time = 4.0F;
 constexpr float verdict_time = 0.8F;
 // The seconds that the number of a hit shows. fight.css has the same time.
 constexpr float hit_time = 0.9F;
+// The seconds from one hit of a card to the next one when no music plays.
+constexpr float quarter_beat = 0.125F;
+// The next hit does not wait for longer than this when the audio device takes no
+// sound any more.
+constexpr float most_wait = 0.5F;
 
 const char* name_of(rules::CardKind kind) noexcept {
     switch (kind) {
@@ -71,6 +74,8 @@ const char* name_of(rules::CardKind kind) noexcept {
         return "defence";
     case rules::CardKind::rhythm:
         return "rhythm";
+    case rules::CardKind::power:
+        return "power";
     }
     return "";
 }
@@ -84,8 +89,14 @@ std::string_view sound_of(rules::CardKind kind) noexcept {
         return "block";
     case rules::CardKind::rhythm:
         return "metronome";
+    case rules::CardKind::power:
+        return "power";
     }
     return "";
+}
+
+int sum_of(const rules::Powers& powers) noexcept {
+    return powers.attack_damage + powers.beat_damage + powers.turn_block;
 }
 
 float percent(int part, int whole) noexcept {
@@ -93,14 +104,22 @@ float percent(int part, int whole) noexcept {
     return all * static_cast<float>(part) / static_cast<float>(whole);
 }
 
-void bind_card(rkui_item* item, const rules::Card& card) {
+void bind_card(rkui_item* item, const rules::Card& card, const rules::Powers& powers) {
     bind_value(item, "id", card.id);
     bind_value(item, "kind", name_of(card.kind));
     bind_value(item, "energy", card.energy);
-    // The number in the text of the card.
-    bind_value(item, "amount", card.kind == rules::CardKind::attack ? card.damage : card.block);
+    // The numbers in the text of the card. An attack has its damage and its hits.
+    // Each other card has one number or none, so all others in the sum are 0.
+    const bool attacks = card.kind == rules::CardKind::attack;
+    bind_value(item, "amount",
+               attacks ? rules::hit_damage(card, powers)
+                       : card.block + card.health + card.cards + sum_of(card.powers));
+    bind_value(item, "hits", card.hits);
     // One of these is the bonus of the card, and the others are 0.
-    bind_value(item, "bonus", card.bonus.damage + card.bonus.block + card.bonus.cards);
+    const rules::Bonus& bonus = card.bonus;
+    bind_value(item, "bonus",
+               bonus.damage + bonus.hits + bonus.block + bonus.health + bonus.cards + bonus.energy +
+                   sum_of(bonus.powers));
 }
 
 const char* verdict_on(const rules::PlayedCard& played) noexcept {
@@ -114,19 +133,61 @@ const char* verdict_on(const rules::PlayedCard& played) noexcept {
 
 // The places of the numbers are fixed, so that each number keeps its own
 // animation.
-rkui_list FightScreen::make_hit_list(std::vector<Hit>& hits) {
+rkui_list FightScreen::make_number_list(std::vector<Number>& numbers) {
     rkui_list list{};
-    list.user_data = &hits;
+    list.user_data = &numbers;
     list.count = [](void* user_data) {
-        return static_cast<std::uint32_t>(static_cast<const std::vector<Hit>*>(user_data)->size());
+        return static_cast<std::uint32_t>(
+            static_cast<const std::vector<Number>*>(user_data)->size());
     };
     list.bind_item = [](void* user_data, std::uint32_t place, rkui_item* item) {
-        const Hit& hit = (*static_cast<const std::vector<Hit>*>(user_data))[place];
+        const Number& number = (*static_cast<const std::vector<Number>*>(user_data))[place];
         bind_value(item, "place", static_cast<std::int32_t>(place));
-        bind_value(item, "damage", hit.damage);
-        bind_value(item, "shows", hit.time_left > 0.0F);
+        bind_value(item, "amount", number.amount);
+        bind_value(item, "from_bass", number.from_bass);
+        bind_value(item, "shows", number.time_left > 0.0F);
     };
     return list;
+}
+
+void FightScreen::show_number(std::vector<Number>& numbers, int amount, bool from_bass) {
+    *std::ranges::min_element(numbers, {}, &Number::time_left) = {
+        .amount = amount,
+        .from_bass = from_bass,
+        .time_left = hit_time,
+    };
+}
+
+rkui_list FightScreen::make_effect_list() {
+    rkui_list list{};
+    list.user_data = this;
+    list.count = [](void* screen) {
+        return static_cast<std::uint32_t>(static_cast<const FightScreen*>(screen)->effects_.size());
+    };
+    list.bind_item = [](void* screen, std::uint32_t place, rkui_item* item) {
+        const Effect& effect = static_cast<const FightScreen*>(screen)->effects_[place];
+        bind_value(item, "id", effect.card->id);
+        bind_value(item, "kind", name_of(effect.card->kind));
+        bind_value(item, "amount", effect.amount);
+    };
+    return list;
+}
+
+void FightScreen::show_effects() {
+    effects_.clear();
+    const rules::Powers& powers = shown_.powers;
+    if (powers.attack_damage > 0) {
+        effects_.push_back({.card = &rules::cards::high_score, .amount = powers.attack_damage});
+    }
+    if (powers.beat_damage > 0) {
+        effects_.push_back({.card = &rules::cards::bass_boost, .amount = powers.beat_damage});
+    }
+    if (powers.turn_block > 0) {
+        effects_.push_back({.card = &rules::cards::neon_glow, .amount = powers.turn_block});
+    }
+    if (shown_.lamps_safe) {
+        effects_.push_back({.card = &rules::cards::hold_the_note});
+    }
 }
 
 // The marks run to the ring from both sides. Each one is one beat behind the one
@@ -154,13 +215,14 @@ rkui_list FightScreen::make_mark_list() {
 }
 
 std::unique_ptr<Screen> FightScreen::create(rkui_context* ui, Audio& audio,
-                                            const std::string& assets_folder, std::uint64_t seed) {
-    std::unique_ptr<FightScreen> screen(new FightScreen(ui, audio, seed));
+                                            const std::string& assets_folder, rules::Fight fight) {
+    std::unique_ptr<FightScreen> screen(new FightScreen(ui, audio, std::move(fight)));
     return screen->load(assets_folder + "ui/fight.html") ? std::move(screen) : nullptr;
 }
 
-FightScreen::FightScreen(rkui_context* ui, Audio& audio, std::uint64_t seed)
-    : Screen(ui, "fight"), audio_(&audio), fight_(seed), shown_(fight_.state()) {
+FightScreen::FightScreen(rkui_context* ui, Audio& audio, rules::Fight fight)
+    : Screen(ui, "fight"), audio_(&audio), fight_(std::move(fight)), shown_(fight_.state()),
+      most_enemy_health_(shown_.enemy_health) {
     bind_values();
     bind_lists();
     add_functions();
@@ -172,12 +234,15 @@ void FightScreen::bind_values() {
     bind("player_percent", &player_percent_);
     bind("block", &shown_.block);
     bind("energy", &shown_.energy);
+    bind("more_energy", &more_energy_);
     bind("cards", &cards_);
     bind("cards_left", &shown_.cards_left);
     bind("enemy_health", &enemy_health_);
-    bind("most_enemy_health", &most_enemy_health);
+    bind("most_enemy_health", &most_enemy_health_);
+    bind("enemy_block", &enemy_block_);
     bind("enemy_percent", &enemy_percent_);
     bind("next_damage", &shown_.next_action.damage);
+    bind("next_block", &shown_.next_action.block);
     bind("next_grab", &shown_.next_action.grab);
     bind("next_on_beat", &shown_.next_on_beat);
     bind("lamps", &lamps_);
@@ -202,7 +267,7 @@ void FightScreen::bind_lists() {
     hand.bind_item = [](void* user_data, std::uint32_t place, rkui_item* item) {
         const auto& screen = *static_cast<const FightScreen*>(user_data);
         const rules::Card& card = screen.shown_.hand[place];
-        bind_card(item, card);
+        bind_card(item, card, screen.shown_.powers);
         bind_value(item, "place", static_cast<std::int32_t>(place));
         bind_value(item, "chosen", screen.chosen_ == place);
         bind_value(item, "taken", screen.taken_ == place);
@@ -229,7 +294,7 @@ void FightScreen::bind_lists() {
     };
     held.bind_item = [](void* screen, std::uint32_t /*place*/, rkui_item* item) {
         if (const auto& card = static_cast<const FightScreen*>(screen)->shown_.held_card) {
-            bind_card(item, *card);
+            bind_card(item, *card, {});
         }
     };
     bind("held", held);
@@ -246,8 +311,11 @@ void FightScreen::bind_lists() {
     bind("verdicts", verdict);
     bind("marks", make_mark_list());
 
-    bind("hits_on_enemy", make_hit_list(hits_on_enemy_));
-    bind("hits_on_player", make_hit_list(hits_on_player_));
+    bind("effects", make_effect_list());
+
+    bind("hits_on_enemy", make_number_list(hits_on_enemy_));
+    bind("hits_on_player", make_number_list(hits_on_player_));
+    bind("new_health", make_number_list(new_health_));
 }
 
 void FightScreen::add_functions() {
@@ -287,11 +355,15 @@ void FightScreen::add_functions() {
 }
 
 void FightScreen::advance(float delta_time) {
-    // Before the step, because a new hit starts now and not before this frame.
-    const auto run = [delta_time](Hit& hit) { hit.time_left -= delta_time; };
-    std::ranges::for_each(hits_on_enemy_, run);
-    std::ranges::for_each(hits_on_player_, run);
-    if (step_ != Step::player && step_ != Step::enemy_swings && step_ != Step::over) {
+    // Before the step, because a new number starts now and not before this frame.
+    for (std::vector<Number>* const numbers : {&hits_on_enemy_, &hits_on_player_, &new_health_}) {
+        for (Number& number : *numbers) {
+            number.time_left -= delta_time;
+        }
+    }
+    // The player sees all hits of the last card before anything else happens.
+    if (!hits_come() && step_ != Step::player && step_ != Step::enemy_swings &&
+        step_ != Step::over) {
         step_time_left_ -= delta_time;
         if (step_time_left_ <= 0.0F) {
             next_step();
@@ -303,12 +375,15 @@ void FightScreen::advance(float delta_time) {
     overdrive_time_left_ = std::max(overdrive_time_left_ - delta_time, 0.0F);
     audio_->set_layers(overdrive_time_left_ > 0.0F ? all_layers : fight_.state().lamps);
     verdict_time_left_ = std::max(verdict_time_left_ - delta_time, 0.0F);
+    start_next_hits(delta_time);
     show_heard_hits();
     show_beat();
+    show_effects();
     hand_changed_ = false;
 
     player_percent_ = percent(shown_.player_health, most_player_health);
-    enemy_percent_ = percent(enemy_health_, most_enemy_health);
+    enemy_percent_ = percent(enemy_health_, most_enemy_health_);
+    more_energy_ = std::max(shown_.energy - rules::energy_in_a_turn, 0);
     cards_ = static_cast<std::int32_t>(shown_.hand.size());
     players_turn_ = step_ == Step::player;
     const std::optional<std::size_t> card = nearest_card();
@@ -335,20 +410,56 @@ void FightScreen::show_beat() {
     ring_size_ = 1.0F + (growth * ring_glow_);
 }
 
+void FightScreen::start_hits(const rules::PlayedCard& played, const Audio::Cue& sound) {
+    WaitingHits waiting{.hits = played.hits, .last_sound = sound};
+    if (played.card.kind == rules::CardKind::attack && !waiting.hits.empty()) {
+        // The sound of an attack is the one of its first hit.
+        coming_hits_.push_back({.hit = waiting.hits.front(), .sound = sound});
+        waiting.hits.erase(waiting.hits.begin());
+    }
+    if (!waiting.hits.empty()) {
+        waiting_hits_.push_back(std::move(waiting));
+    }
+}
+
+void FightScreen::start_next_hits(float delta_time) {
+    for (WaitingHits& waiting : waiting_hits_) {
+        waiting.seconds += delta_time;
+        const bool is_time = waiting.last_sound.on_music ? audio_->has_started(waiting.last_sound)
+                                                         : waiting.seconds >= quarter_beat;
+        if (!is_time && waiting.seconds < most_wait) {
+            continue;
+        }
+        const rules::EnemyHit hit = waiting.hits.front();
+        waiting.hits.erase(waiting.hits.begin());
+        waiting.last_sound = audio_->play(hit.from_bass ? "bass_hit" : "hit");
+        waiting.seconds = 0.0F;
+        coming_hits_.push_back({.hit = hit, .sound = waiting.last_sound});
+    }
+    std::erase_if(waiting_hits_, [](const WaitingHits& waiting) { return waiting.hits.empty(); });
+}
+
 void FightScreen::show_heard_hits() {
-    enemy_health_ = fight_.state().enemy_health;
-    std::erase_if(coming_hits_, [this](ComingHit& hit) {
-        if (!audio_->is_heard(hit.sound)) {
-            enemy_health_ += hit.damage;
+    std::erase_if(coming_hits_, [this](ComingHit& coming) {
+        if (!audio_->is_heard(coming.sound)) {
             return false;
         }
-        // The number that is the nearest to its end makes room.
-        *std::ranges::min_element(hits_on_enemy_, {}, &Hit::time_left) = {
-            .damage = hit.damage,
-            .time_left = hit_time,
-        };
+        show_number(hits_on_enemy_, coming.hit.damage, coming.hit.from_bass);
         return true;
     });
+    // Until the player hears a hit, the enemy still has what the hit takes.
+    enemy_health_ = fight_.state().enemy_health;
+    enemy_block_ = shown_.enemy_block;
+    const auto add = [this](const rules::EnemyHit& hit) {
+        enemy_health_ += hit.damage;
+        enemy_block_ += hit.blocked;
+    };
+    for (const ComingHit& coming : coming_hits_) {
+        add(coming.hit);
+    }
+    for (const WaitingHits& waiting : waiting_hits_) {
+        std::ranges::for_each(waiting.hits, add);
+    }
 }
 
 std::string FightScreen::focus_target() const {
@@ -395,9 +506,9 @@ void FightScreen::press_card(std::size_t place) {
     }
     hand_changed_ = true;
     shown_ = fight_.state();
-    const Audio::Cue sound = audio_->play(sound_of(played->card.kind));
-    if (played->damage > 0) {
-        coming_hits_.push_back({.sound = sound, .damage = played->damage});
+    start_hits(*played, audio_->play(sound_of(played->card.kind)));
+    if (played->card.health > 0 && shown_.outcome == rules::Outcome::open) {
+        show_number(new_health_, played->health);
     }
     verdict_ = verdict_on(*played);
     verdict_time_left_ = verdict_time;
@@ -405,7 +516,7 @@ void FightScreen::press_card(std::size_t place) {
     if (played->overdrive) {
         audio_->play("overdrive");
         overdrive_time_left_ = overdrive_time;
-    } else if (!played->on_beat) {
+    } else if (!played->on_beat && !shown_.lamps_safe) {
         overdrive_time_left_ = 0.0F;
     }
     if (shown_.outcome != rules::Outcome::open) {
@@ -441,13 +552,16 @@ void FightScreen::next_step() {
     case Step::over:
         break;
     case Step::enemy_waits:
-        enemy_sound_ = audio_->play("enemy_hit");
+        enemy_sound_ = audio_->play(shown_.next_action.damage > 0 ? "enemy_hit" : "block");
         go_to(Step::enemy_swings);
         break;
     case Step::enemy_swings:
         shown_.player_health = fight_.state().player_health;
         shown_.block = 0;
-        hits_on_player_.front() = {.damage = enemy_turn_.damage, .time_left = hit_time};
+        shown_.enemy_block = fight_.state().enemy_block;
+        if (shown_.next_action.damage > 0) {
+            show_number(hits_on_player_, enemy_turn_.damage);
+        }
         go_to(Step::enemy_hits, step_time);
         break;
     case Step::enemy_hits:

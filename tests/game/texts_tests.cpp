@@ -66,3 +66,18 @@ TEST_CASE("numbers go to the {} marks of a text in their order") {
     CHECK(texts.fill("two", std::array{34}) == "34 of {}");
     CHECK(texts.fill("none", std::array{1}) == "Quit");
 }
+
+TEST_CASE("a text has one word for 1 and another one for each other number") {
+    std::vector<std::string> problems;
+    const Texts texts("draw = Draw {} {card|cards}\nhits = {} damage, {} {time|times}\n"
+                      "open = {} {card|cards\nfirst = {card|cards}\n",
+                      log_to(problems));
+    CHECK(texts.fill("draw", std::array{1}) == "Draw 1 card");
+    CHECK(texts.fill("draw", std::array{2}) == "Draw 2 cards");
+    CHECK(texts.fill("draw", std::array{0}) == "Draw 0 cards");
+    // The word follows the number before it.
+    CHECK(texts.fill("hits", std::array{1, 3}) == "1 damage, 3 times");
+    CHECK(texts.fill("hits", std::array{3, 1}) == "3 damage, 1 time");
+    CHECK(texts.fill("open", std::array{1}).contains("{card|cards"));
+    CHECK(!texts.fill("first", std::array{1}).empty());
+}
