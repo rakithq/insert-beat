@@ -194,6 +194,7 @@ std::optional<PlayedCard> Fight::play(std::size_t place, bool on_beat) {
     // Before the lamps, because the card protects its own miss too.
     state_.lamps_safe = state_.lamps_safe || card.keeps_lamps;
     if (played.on_beat) {
+        ++state_.cards_on_beat;
         ++state_.lamps;
     } else if (!state_.lamps_safe) {
         state_.lamps = 0;

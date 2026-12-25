@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="parts.css">
+</head>
+<body>
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="stage" data-model="continue">
+    <h1 class="sign" data-l10n="continue.name"></h1>
+    <div class="screen-of-machine">
+      <p id="number" class="countdown" data-class-waits="waits" style="transform: scale({{size}})">{{number}}</p>
+    </div>
+    <div id="glow" class="glow" style="opacity: {{glow}}"></div>
+    <div class="offer">
+      <p id="full-health" data-l10n="continue.health"></p>
+      <p id="enemy-start">{{text('continue.enemy', enemy_health, full_enemy_health)}}</p>
+      <p id="cost" class="cost">{{text('continue.cost', cost)}}</p>
+    </div>
+    <p id="no-hurry" class="no-hurry" data-if="waits" data-l10n="continue.no_hurry"></p>
+    <button id="to-title" class="left" data-l10n="continue.to_title" data-on-click="to_title()"></button>
+    <button id="continue" class="right" data-l10n="continue.yes" data-on-click="try_again()"></button>
+  </div>
+</body>
+</html>

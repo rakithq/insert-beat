@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="parts.css">
+</head>
+<body>
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="stage" data-model="end">
+    <h1 class="sign" data-l10n="end.name"></h1>
+    <div class="score">
+      <div class="part" data-for="part in parts" data-class-costs="part.points < 0">
+        <span>{{text('end.', part.name)}}</span>
+        <span id="count-{{part.name}}" class="count">{{text('end.count', part.count, part.each)}}</span>
+        <b id="points-{{part.name}}" class="points">{{part.points}}</b>
+      </div>
+      <div class="total"><span data-l10n="end.total"></span><b id="total" class="points">{{total}}</b></div>
+    </div>
+    <p id="new-best" class="new-best" data-if="new_best"><span data-l10n="end.new_best"></span></p>
+    <p id="best-score" class="best" data-if="!new_best && best_score > 0">{{text('end.best', best_score)}}</p>
+    <div class="credits">
+      <p id="made" data-l10n="end.made"></p>
+      <p id="fonts" data-l10n="end.fonts"></p>
+      <p id="sounds" data-l10n="end.sounds"></p>
+      <p id="more" data-l10n="end.more"></p>
+    </div>
+    <button id="to-title" class="left" data-l10n="end.to_title" data-on-click="to_title()"></button>
+    <button id="play-again" class="right" data-l10n="end.play_again" data-on-click="play_again()"></button>
+  </div>
+</body>
+</html>

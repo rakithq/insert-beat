@@ -2,17 +2,21 @@
 
 #include "game/audio.hpp"
 #include "game/choose_card_screen.hpp"
+#include "game/continue_screen.hpp"
 #include "game/delay_test_screen.hpp"
+#include "game/end_screen.hpp"
 #include "game/fight_screen.hpp"
 #include "game/library_host.hpp"
 #include "game/prize_counter_screen.hpp"
 #include "game/screen.hpp"
 #include "game/settings.hpp"
 #include "game/settings_screen.hpp"
+#include "game/story_screen.hpp"
 #include "game/title_screen.hpp"
 #include "game/your_cards_screen.hpp"
 #include "rakit_ui.h"
 #include "rakit_ui_desktop.h"
+#include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 #include "rules/way.hpp"
 
@@ -31,16 +35,56 @@ namespace insert_beat::game {
 
 namespace {
 
-// The way after the first fight, for a program that starts there.
-rules::Way way_after_a_fight(std::uint64_t seed, const GameOptions& options) {
-    constexpr int health_after_fight = 28;
-    constexpr int overdrives = 2;
-    rules::Way way(seed, options.pack, options.pack_order);
+// The parts of the result of a fight that the way uses.
+struct Result {
+    int health = 0;
+    int cards_on_beat = 0;
+    int overdrives = 0;
+};
+
+void win_fight(rules::Way& way, const Result& result) {
     rules::FightState won;
     won.outcome = rules::Outcome::won;
-    won.player_health = health_after_fight;
-    won.overdrives = overdrives;
+    won.player_health = result.health;
+    won.cards_on_beat = result.cards_on_beat;
+    won.overdrives = result.overdrives;
     way.end_fight(won);
+}
+
+void lose_fight(rules::Way& way) {
+    rules::FightState lost;
+    lost.outcome = rules::Outcome::lost;
+    way.end_fight(lost);
+}
+
+void go_to_next_fight(rules::Way& way) {
+    way.skip_new_card();
+    way.leave_prize_counter();
+}
+
+// A game that is already at this screen, for a program that starts there.
+rules::Way way_at(FirstScreen screen, std::uint64_t seed, const GameOptions& options) {
+    constexpr Result first{.health = 28, .cards_on_beat = 14, .overdrives = 2};
+    constexpr Result second{.health = 24, .cards_on_beat = 17, .overdrives = 3};
+    constexpr Result third{.health = 31, .cards_on_beat = 22, .overdrives = 4};
+    rules::Way way(seed, options.pack, options.pack_order);
+    if (screen == FirstScreen::story) {
+        return way;
+    }
+    win_fight(way, first);
+    if (screen == FirstScreen::prize_counter) {
+        way.skip_new_card();
+    } else if (screen == FirstScreen::try_again) {
+        go_to_next_fight(way);
+        lose_fight(way);
+    } else if (screen == FirstScreen::end) {
+        go_to_next_fight(way);
+        win_fight(way, second);
+        go_to_next_fight(way);
+        lose_fight(way);
+        way.try_again();
+        win_fight(way, third);
+    }
     return way;
 }
 
@@ -121,20 +165,22 @@ bool Game::open_first_screen() {
     if (options_.first_screen == FirstScreen::fight || options_.enemy) {
         return open_new_game();
     }
-    way_ = std::make_unique<rules::Way>(way_after_a_fight(options_.seed++, options_));
+    way_ = std::make_unique<rules::Way>(way_at(options_.first_screen, options_.seed++, options_));
     audio_->start_calm_music();
-    if (options_.first_screen == FirstScreen::prize_counter) {
-        way_->skip_new_card();
+    if (options_.first_screen == FirstScreen::your_cards) {
+        return open_your_cards(YourCardsScreen::Use::look, "your-cards");
     }
-    return options_.first_screen == FirstScreen::your_cards
-               ? open_your_cards(YourCardsScreen::Use::look, "your-cards")
-               : open_stop();
+    if (options_.first_screen == FirstScreen::end) {
+        keep_best_score();
+        return open_stop_after_story();
+    }
+    return open_stop();
 }
 
 // Two screens can have the same names in the UI, so the old screen goes first.
 bool Game::open_title() {
     screen_.reset();
-    screen_ = TitleScreen::create(ui(), options_.assets_folder);
+    screen_ = TitleScreen::create(ui(), options_.assets_folder, options_.best_score);
     return screen_ != nullptr || fail("cannot load the title screen");
 }
 
@@ -151,6 +197,40 @@ bool Game::open_new_game() {
 }
 
 bool Game::open_stop() {
+    const rules::WayState& state = way_->state();
+    if (state.stop == rules::Stop::won) {
+        // Before the story, so that a player who closes the game there keeps it.
+        keep_best_score();
+    }
+    // A second try has no story: the player knows it.
+    const bool new_part = state.stop == rules::Stop::won ||
+                          (state.stop == rules::Stop::fight && state.continues == 0);
+    return new_part && options_.first_screen != FirstScreen::fight ? open_story()
+                                                                   : open_stop_after_story();
+}
+
+bool Game::open_story() {
+    const rules::WayState& state = way_->state();
+    screen_.reset();
+    audio_->start_calm_music();
+    const char* const part =
+        state.stop == rules::Stop::won ? "end" : rules::enemies::all.at(state.fight).id;
+    screen_ = StoryScreen::create(ui(), options_.assets_folder, part);
+    return screen_ != nullptr || fail("cannot load the story");
+}
+
+void Game::keep_best_score() {
+    const int score = way_->state().score.total();
+    new_best_score_ = score > options_.best_score;
+    if (new_best_score_) {
+        options_.best_score = score;
+        if (options_.save_best_score) {
+            options_.save_best_score(score);
+        }
+    }
+}
+
+bool Game::open_stop_after_story() {
     screen_.reset();
     const std::string focus = std::exchange(focus_on_way_, {});
     switch (way_->state().stop) {
@@ -160,10 +240,14 @@ bool Game::open_stop() {
     case rules::Stop::prize_counter:
         screen_ = PrizeCounterScreen::create(ui(), *audio_, options_.assets_folder, *way_, focus);
         return screen_ != nullptr || fail("cannot load the prize counter");
-    case rules::Stop::fight:
-    // The screen of the fight shows the end of the game.
-    case rules::Stop::won:
     case rules::Stop::lost:
+        screen_ = ContinueScreen::create(ui(), *audio_, options_.assets_folder, *way_);
+        return screen_ != nullptr || fail("cannot load the screen after a lost fight");
+    case rules::Stop::won:
+        screen_ = EndScreen::create(ui(), options_.assets_folder, way_->state().score,
+                                    {.score = options_.best_score, .is_new = new_best_score_});
+        return screen_ != nullptr || fail("cannot load the end of the game");
+    case rules::Stop::fight:
         break;
     }
     return open_fight(way_->make_fight(), way_.get());
@@ -218,6 +302,8 @@ bool Game::change_screen() {
         return open_new_game();
     case Choice::go_on:
         return open_stop();
+    case Choice::after_story:
+        return open_stop_after_story();
     case Choice::your_cards:
         return open_your_cards(YourCardsScreen::Use::look, "your-cards");
     case Choice::take_out:

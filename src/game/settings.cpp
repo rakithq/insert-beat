@@ -1,15 +1,13 @@
 #include "game/settings.hpp"
 
 #include "game/key_lines.hpp"
+#include "game/read_number.hpp"
 #include "game/sound_delay.hpp"
 
-#include <charconv>
 #include <format>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 namespace insert_beat::game {
 
@@ -33,13 +31,8 @@ std::string_view name_of(BeatLevel level) noexcept {
 
 std::optional<int> read_correction(std::string_view text) {
     constexpr int most = static_cast<int>(most_output_delay * 1000.0);
-    int number = 0;
-    const char* const begin = std::to_address(text.begin());
-    const char* const end = begin + text.size();
-    const std::from_chars_result result = std::from_chars(begin, end, number);
-    const bool valid =
-        result.ec == std::errc{} && result.ptr == end && number >= -most && number <= most;
-    return valid ? std::optional(number) : std::nullopt;
+    const std::optional<int> number = read_number<int>(text);
+    return number && *number >= -most && *number <= most ? number : std::nullopt;
 }
 
 std::optional<BeatLevel> read_level(std::string_view text) {

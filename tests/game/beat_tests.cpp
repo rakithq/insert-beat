@@ -536,7 +536,7 @@ TEST_CASE("the music of the end plays once") {
 }
 
 TEST_CASE("a lost fight has the music of the end too, and the title screen has no music") {
-    PlayedGame play;
+    PlayedGame play({.enemy = &insert_beat::rules::enemies::claw_machine});
     play.skip(1.0);
     for (int turns = 0; turns < 8; ++turns) {
         play.press_at(play.now(), "end-turn");

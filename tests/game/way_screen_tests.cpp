@@ -94,16 +94,13 @@ TEST_CASE("the player goes through all three fights, and each screen shows what 
         REQUIRE(game.update());
         WayPlayer player = make_player(game, seed);
         play_whole_game(game, player);
-        CHECK(game.text_of("all-won") == "You beat all three machines.");
-        CHECK(!game.shows("go-on"));
-        CHECK(!game.shows("got-tokens"));
         // Play again is a new game with the next seed.
         press(game, "play-again");
+        WayPlayer next = make_player(game, seed + 1);
+        next.read_story("Two in the morning. You clean the arcade, as always.");
         CHECK(game.text_of("enemy-name") == "Claw machine");
         CHECK(game.text_of("player-health") == "50 / 50");
-        WayPlayer next = make_player(game, seed + 1);
         next.play_fight();
-        CHECK(game.shows("go-on"));
     }
 }
 
@@ -117,54 +114,9 @@ TEST_CASE("the end of a won fight tells what the player got") {
     CHECK(game.text_of("got-tokens") == "+15 tokens");
     REQUIRE(player.reward().overdrive_tokens > 0);
     CHECK(game.shows("got-overdrive-tokens"));
-    CHECK(!game.shows("play-again"));
-    CHECK(!game.shows("to-title"));
     const rkui_rect result = game.box_of("result");
     CHECK(result.x + result.width < game.box_of("enemy-health").x);
     CHECK(result.y + result.height < game.box_of("ring").y);
-}
-
-TEST_CASE("the buttons after the last fight are not where the title screen has Play") {
-    const TestGame game({.seed = 7, .settings = always_on_beat});
-    REQUIRE(game.update());
-    const rkui_rect play = game.box_of("play");
-    game.click("play");
-    REQUIRE(game.update());
-    WayPlayer player = make_player(game, 7);
-    play_whole_game(game, player);
-    CHECK(!is_inside(play, game.middle_of("to-title")));
-    const rkui_rect result = game.box_of("result");
-    CHECK(result.y + result.height < game.box_of("ring").y);
-    press(game, "to-title");
-    CHECK(game.focus() == "play");
-}
-
-TEST_CASE("a lost fight ends the game, and Play again starts with the claw machine") {
-    const TestGame game({.seed = 7, .start_with_fight = true, .settings = always_on_beat});
-    REQUIRE(game.update());
-    WayPlayer player = make_player(game, 7);
-    player.play_fight();
-    press(game, "go-on");
-    press(game, "skip");
-    press(game, "go-on");
-    CHECK(game.text_of("enemy-name") == "Dance machine");
-    for (int frame = 0; frame < 6000 && !game.shows("lost"); ++frame) {
-        if (!game.focus().empty()) {
-            game.click("end-turn");
-        }
-        REQUIRE(game.update());
-    }
-    CHECK(game.focus() == "play-again");
-    CHECK(!game.shows("go-on"));
-    CHECK(!game.shows("all-won"));
-    CHECK(!game.shows("got-tokens"));
-    CHECK(game.text_of("player-health") == "0 / 50");
-    CHECK(game.count(".next") == 0);
-    CHECK(!game.shows("arrows-help"));
-    accept(game);
-    CHECK(game.text_of("enemy-name") == "Claw machine");
-    CHECK(game.text_of("player-health") == "50 / 50");
-    CHECK(game.problems.empty());
 }
 
 TEST_CASE("the cards of the options are the start pack of the way") {
@@ -173,7 +125,8 @@ TEST_CASE("the cards of the options are the start pack of the way") {
         .cards = {"laser", "remix", "final_round", "remix", "side_step"},
     });
     REQUIRE(game.update());
-    press(game, "go-on");
+    // The second one leaves the story.
+    press(game, "go-on", 2);
     CHECK(game.text_of("enemy-name") == "Dance machine");
     CHECK(game.count(".laser") == 1);
     CHECK(game.count(".remix") == 2);
@@ -331,6 +284,8 @@ TEST_CASE("the player can leave the counter at once, also with fast presses") {
     game.click("go-on");
     game.click("go-on");
     REQUIRE(game.update());
+    CHECK(game.shows("line-1"));
+    press(game, "go-on");
     CHECK(game.text_of("enemy-name") == "Dance machine");
     CHECK(game.text_of("player-health") == "38 / 50");
     CHECK(game.problems.empty());
@@ -359,7 +314,7 @@ TEST_CASE("the first of two buttons in the same frame counts") {
     game.click("take-out");
     game.click("your-cards");
     REQUIRE(game.update());
-    CHECK(game.text_of("enemy-name") == "Dance machine");
+    CHECK(game.shows("line-1"));
 
     check_that_your_cards_comes_before(FirstScreen::choose_card, "skip");
     check_that_your_cards_comes_before(FirstScreen::prize_counter, "go-on");
@@ -394,8 +349,8 @@ TEST_CASE("many presses between two frames buy and take only one thing") {
 TEST_CASE("a double click on a button does nothing on the next screen that costs or leaves") {
     const TestGame title({.seed = 7, .settings = always_on_beat});
     REQUIRE(title.update());
-    title.click("play");
-    REQUIRE(title.update());
+    press(title, "play");
+    press(title, "go-on");
     WayPlayer player = make_player(title, 7);
     player.play_fight();
     const TestGame::Point go_on = title.middle_of("go-on");
@@ -421,7 +376,7 @@ TEST_CASE("a double click on a button does nothing on the next screen that costs
     CHECK(!is_inside(title.box_of("back"), take_out));
     press(title, "back");
     press(title, "go-on");
-    CHECK(!is_inside(title.box_of("end-turn"), leave));
+    CHECK(!is_inside(title.box_of("go-on"), leave));
 }
 
 // The cards of the player.
@@ -607,8 +562,11 @@ TEST_CASE("the calm music follows the end of a won fight, plays on through all s
           "fill comes after it") {
     PlayedGame play({
         .settings = always_on_beat,
+        .start_with_fight = false,
+        .first_screen = FirstScreen::story,
         .cards = {strong_card, strong_card, strong_card, strong_card, strong_card, strong_card},
     });
+    play.press_at(play.now(), "go-on");
     play.skip(1.0);
     win_with_strong_cards(play);
     play.skip(1.0);
@@ -640,6 +598,10 @@ TEST_CASE("the calm music follows the end of a won fight, plays on through all s
     CHECK(longest_silence < 9600);
     play.press_at(play.now(), "go-on");
     play.run(0.6);
+    // The story.
+    CHECK(play.section() == "calm");
+    play.press_at(play.now(), "go-on");
+    play.run(0.6);
     CHECK(play.section() == "fill");
     play.skip(2.2);
     CHECK(play.section() == "battle");
@@ -650,28 +612,40 @@ TEST_CASE("the calm music follows the end of a won fight, plays on through all s
 TEST_CASE("the next fight can also start while the music of the end plays") {
     PlayedGame play({
         .settings = always_on_beat,
+        .start_with_fight = false,
+        .first_screen = FirstScreen::story,
         .cards = {strong_card, strong_card, strong_card, strong_card, strong_card, strong_card},
     });
+    play.press_at(play.now(), "go-on");
     play.skip(1.0);
     win_with_strong_cards(play);
     for (const std::string_view button : {"go-on", "skip", "go-on"}) {
         play.press_at(play.now(), button);
     }
+    // The story does not stop the end, also not at the next bar.
+    play.run(2.2);
+    CHECK(play.section() == "end_to_calm");
+    play.press_at(play.now(), "go-on");
     play.run(0.6);
     CHECK(play.section() == "fill");
     play.skip(2.2);
     CHECK(play.section() == "battle");
 }
 
-TEST_CASE("after a lost fight and after the last one no calm music comes") {
+TEST_CASE("the calm music also follows a lost fight and the last one, and the title is silent") {
     PlayedGame lost;
     lost.skip(1.0);
     while (!lost.game.shows("result")) {
         lost.press_at(lost.now() + PlayedGame::frame_seconds, "end-turn");
         lost.skip(4.0);
     }
-    CHECK(lost.section() == "end");
+    CHECK(lost.section() == "end_to_calm");
+    lost.press_at(lost.now(), "go-on");
     lost.skip(9.0);
+    CHECK(lost.section() == "calm");
+    CHECK(lost.game.shows("continue"));
+    lost.press_at(lost.now(), "to-title");
+    lost.skip(3.0);
     CHECK(lost.section().empty());
 
     constexpr std::array<std::string_view, 3> names{
@@ -681,28 +655,39 @@ TEST_CASE("after a lost fight and after the last one no calm music comes") {
     };
     PlayedGame won({
         .settings = always_on_beat,
+        .start_with_fight = false,
+        .first_screen = FirstScreen::story,
         .cards = {strong_card, strong_card, strong_card, strong_card, strong_card, strong_card},
     });
     won.skip(1.0);
+    CHECK(won.section() == "calm");
     for (const std::string_view name : names) {
+        won.press_at(won.now(), "go-on");
+        won.skip(1.0);
         CHECK(won.game.text_of("enemy-name") == name);
         win_with_strong_cards(won);
         for (const std::string_view button : {"go-on", "skip", "go-on"}) {
-            if (won.game.shows(button)) {
+            if (won.game.shows(button) && !won.game.shows("line-1")) {
                 won.press_at(won.now(), button);
             }
         }
-        won.skip(1.0);
     }
-    CHECK(won.section() == "end");
+    CHECK(won.section() == "end_to_calm");
+    won.press_at(won.now(), "go-on");
+    CHECK(won.game.shows("total"));
     won.skip(9.0);
-    CHECK(won.section().empty());
-    CHECK(won.game.shows("all-won"));
+    CHECK(won.section() == "calm");
 }
 
-TEST_CASE("a program that starts between two fights has the calm music at once") {
-    for (const FirstScreen screen :
-         {FirstScreen::choose_card, FirstScreen::prize_counter, FirstScreen::your_cards}) {
+TEST_CASE("a program that starts at a screen of the way has the calm music at once") {
+    for (const FirstScreen screen : {
+             FirstScreen::choose_card,
+             FirstScreen::prize_counter,
+             FirstScreen::your_cards,
+             FirstScreen::try_again,
+             FirstScreen::end,
+             FirstScreen::story,
+         }) {
         PlayedGame play({.first_screen = screen});
         play.skip(0.5);
         CHECK(play.section() == "calm");

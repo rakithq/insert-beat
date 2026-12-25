@@ -21,6 +21,8 @@ enum class Choice : std::uint8_t {
     new_game,
     // To the place on the way where the player is now.
     go_on,
+    // To the same place, after the story of it.
+    after_story,
     // The cards of the player, to look at them or to take one out.
     your_cards,
     take_out,

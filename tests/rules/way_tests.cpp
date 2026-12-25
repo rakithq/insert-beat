@@ -2,6 +2,7 @@
 #include "rakit_test.hpp"
 #include "rules/cards.hpp"
 #include "rules/fight.hpp"
+#include "rules/score.hpp"
 #include "rules/way.hpp"
 
 #include <algorithm>
@@ -20,6 +21,7 @@ using insert_beat::rules::Outcome;
 using insert_beat::rules::PackOrder;
 using insert_beat::rules::PackRow;
 using insert_beat::rules::Prize;
+using insert_beat::rules::ScorePart;
 using insert_beat::rules::Stop;
 using insert_beat::rules::Way;
 namespace cards = insert_beat::rules::cards;
@@ -116,12 +118,121 @@ TEST_CASE("the way goes through both stops between the fights and ends after the
     CHECK(way.state().pack.size() == 12);
 }
 
-TEST_CASE("a lost fight ends the game") {
+TEST_CASE("a lost fight gives nothing, and the way stops there") {
     Way way(7);
     REQUIRE(way.end_fight(lost()).has_value());
     CHECK(way.state().stop == Stop::lost);
     CHECK(way.state().health == 0);
     CHECK(way.state().tokens == 0);
+    CHECK(!way.end_fight(won(30)).has_value());
+}
+
+TEST_CASE("the player can continue after a lost fight, with full health and the same cards") {
+    Way way = at_counter(30, 3);
+    way.buy_card(1);
+    way.leave_prize_counter();
+    const Ids pack = ids_of(way.state().pack);
+    REQUIRE(way.state().tokens == 10);
+    REQUIRE(way.end_fight(lost()).has_value());
+    CHECK(way.try_again());
+    CHECK(way.state().stop == Stop::fight);
+    CHECK(way.state().fight == 1);
+    CHECK(way.state().health == 50);
+    CHECK(way.state().tokens == 10);
+    CHECK(ids_of(way.state().pack) == pack);
+    const Fight fight = way.make_fight();
+    CHECK(std::string_view(fight.enemy().id) == "dance_machine");
+    CHECK(fight.state().player_health == 50);
+}
+
+namespace {
+
+// Loses this fight, and continues.
+void lose_and_continue(Way& way, int times = 1) {
+    for (int time = 0; time < times; ++time) {
+        CHECK(way.end_fight(lost()).has_value());
+        CHECK(way.try_again());
+    }
+}
+
+} // namespace
+
+TEST_CASE("the enemy has 10% of its full health less for each time, but never less than 10%") {
+    constexpr std::array<int, 12> claw_machine{50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 5, 5};
+    Way way(7);
+    for (const int health : claw_machine) {
+        CHECK(way.make_fight().state().enemy_health == health);
+        lose_and_continue(way);
+    }
+    CHECK(rules::enemy_health_after(70, 1) == 63);
+    CHECK(rules::enemy_health_after(100, 3) == 70);
+    CHECK(rules::enemy_health_after(100, 1000) == 10);
+}
+
+TEST_CASE("the next enemy has its full health again") {
+    Way way(7);
+    lose_and_continue(way, 2);
+    CHECK(way.state().continues == 2);
+    way.end_fight(won(30));
+    go_on(way);
+    CHECK(way.state().continues == 0);
+    CHECK(way.make_fight().state().enemy_health == 70);
+    lose_and_continue(way);
+    CHECK(way.make_fight().state().enemy_health == 63);
+}
+
+TEST_CASE("the oldest machine wakes up at half of the health that it has in this try") {
+    const std::array<PackRow, 1> lasers{{{.card = cards::laser, .count = 20}}};
+    Way way(7, lasers);
+    for (int fight = 0; fight < 2; ++fight) {
+        way.end_fight(won(30));
+        way.skip_new_card();
+        way.leave_prize_counter();
+    }
+    lose_and_continue(way, 6);
+    Fight fight = way.make_fight();
+    REQUIRE(fight.state().enemy_health == 40);
+    fight.play(0, false);
+    CHECK(fight.state().enemy_health == 30);
+    CHECK(!fight.state().awake);
+    fight.end_turn();
+    fight.play(0, false);
+    CHECK(fight.state().enemy_health == 20);
+    CHECK(fight.state().awake);
+}
+
+TEST_CASE("each try has its own order of the cards, and the same one in each game of this seed") {
+    std::set<Ids> hands;
+    Way way(7);
+    Way same(7);
+    for (int attempt = 0; attempt < 10; ++attempt) {
+        // A second turn too, because two hands of five cards can be equal by chance.
+        Fight fight = way.make_fight();
+        Ids seen = ids_of(fight.state().hand);
+        fight.end_turn();
+        const Ids second = ids_of(fight.state().hand);
+        seen.insert(seen.end(), second.begin(), second.end());
+        hands.insert(seen);
+        CHECK(ids_of(same.make_fight().state().hand) == ids_of(way.make_fight().state().hand));
+        lose_and_continue(way);
+        lose_and_continue(same);
+    }
+    CHECK(hands.size() >= 9);
+}
+
+TEST_CASE("a lost fight does not change which cards come later") {
+    Way loses(7);
+    Way wins(7);
+    lose_and_continue(loses, 3);
+    for (Way* const way : {&loses, &wins}) {
+        way->end_fight(won(30));
+    }
+    CHECK(ids_of(loses.state().new_cards) == ids_of(wins.state().new_cards));
+    CHECK(ids_of(loses.state().cards_for_sale) == ids_of(wins.state().cards_for_sale));
+    for (Way* const way : {&loses, &wins}) {
+        go_on(*way);
+    }
+    CHECK(ids_of(loses.make_fight().state().hand) == ids_of(wins.make_fight().state().hand));
 }
 
 TEST_CASE("the health goes on to the next fight, with 10 more, but never over 50") {
@@ -343,13 +454,16 @@ TEST_CASE("nothing happens at the wrong stop") {
     CHECK(!way.buy_health());
     CHECK(!way.take_out_card(0));
     CHECK(!way.leave_prize_counter());
+    CHECK(!way.try_again());
     CHECK(way.state().stop == Stop::fight);
+    CHECK(way.state().continues == 0);
     CHECK(way.state().pack.size() == 10);
 
     way.end_fight(won(30));
     CHECK(!way.end_fight(won(30)).has_value());
     CHECK(!way.buy_health());
     CHECK(!way.leave_prize_counter());
+    CHECK(!way.try_again());
     CHECK(way.state().stop == Stop::new_card);
     CHECK(way.state().tokens == 15);
 }
@@ -392,4 +506,61 @@ TEST_CASE("the choices do not change which cards come later") {
     }
     CHECK(ids_of(takes.state().new_cards) == ids_of(skips.state().new_cards));
     CHECK(ids_of(takes.state().cards_for_sale) == ids_of(skips.state().cards_for_sale));
+}
+
+// The score.
+
+namespace {
+
+FightState with_beat(FightState result, int cards_on_beat, int overdrives) {
+    result.cards_on_beat = cards_on_beat;
+    result.overdrives = overdrives;
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("the score of a whole game with one second try") {
+    Way way(7);
+    CHECK(way.state().score.total() == 0);
+    way.end_fight(with_beat(won(30), 8, 1));
+    go_on(way);
+    way.end_fight(with_beat(lost(), 30, 7));
+    way.try_again();
+    way.end_fight(with_beat(won(12), 12, 2));
+    go_on(way);
+    way.end_fight(with_beat(won(31), 21, 4));
+    REQUIRE(way.state().stop == Stop::won);
+
+    const rules::Score& score = way.state().score;
+    CHECK(score.count(ScorePart::enemies) == 3);
+    CHECK(score.points(ScorePart::enemies) == 3000);
+    // The lost try gives no points, or a player could get more than the next try costs.
+    CHECK(score.count(ScorePart::cards_on_beat) == 41);
+    CHECK(score.points(ScorePart::cards_on_beat) == 410);
+    CHECK(score.count(ScorePart::overdrives) == 7);
+    CHECK(score.points(ScorePart::overdrives) == 700);
+    // Only the health after the last fight.
+    CHECK(score.count(ScorePart::health) == 31);
+    CHECK(score.points(ScorePart::health) == 620);
+    CHECK(score.count(ScorePart::continues) == 1);
+    CHECK(score.points(ScorePart::continues) == -500);
+    CHECK(score.total() == 4230);
+}
+
+TEST_CASE("each time that the player continues costs points, in all fights, but the total is "
+          "never less than 0") {
+    Way way(7);
+    lose_and_continue(way, 2);
+    CHECK(way.state().score.total() == 0);
+    way.end_fight(won(1));
+    go_on(way);
+    CHECK(way.state().score.total() == 0);
+    way.end_fight(won(1));
+    go_on(way);
+    CHECK(way.state().score.total() == 1000);
+    lose_and_continue(way);
+    CHECK(way.state().score.count(ScorePart::continues) == 3);
+    way.end_fight(won(1));
+    CHECK(way.state().score.total() == 1520);
 }

@@ -95,7 +95,8 @@ class Audio {
     void wake_fight_music();
     // With `goes_on`, the calm music follows by itself. It plays until the next fight.
     void end_fight_music(bool goes_on);
-    // The calm music with no fight before it.
+    // The calm music with no fight before it. When it plays already, or follows by
+    // itself, it goes on.
     void start_calm_music();
     void stop_music();
     // The number of layers over the drums, from 0 to 3.

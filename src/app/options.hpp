@@ -41,4 +41,8 @@ read_options(std::span<const char* const> arguments);
 // not: it gets the same screens on each computer.
 [[nodiscard]] bool keeps_settings(const Options& options) noexcept;
 
+// Tells if the game saves a new best score. Other cards or a start in the middle of a
+// game would make it easy to get one.
+[[nodiscard]] bool keeps_best_score(const Options& options) noexcept;
+
 } // namespace insert_beat::app

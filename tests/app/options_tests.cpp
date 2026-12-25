@@ -11,6 +11,7 @@
 #include <string_view>
 #include <utility>
 
+using insert_beat::app::keeps_best_score;
 using insert_beat::app::keeps_settings;
 using insert_beat::app::Options;
 using insert_beat::app::read_options;
@@ -123,12 +124,15 @@ TEST_CASE("--enemy with an unknown name tells the name and all names that it kno
     CHECK(!read_options(std::array{"--enemy"}));
 }
 
-TEST_CASE("--screen takes the name of a screen between two fights") {
-    constexpr std::array<std::pair<const char*, FirstScreen>, 3> names{
+TEST_CASE("--screen takes the name of a screen of a whole game") {
+    constexpr std::array<std::pair<const char*, FirstScreen>, 6> names{
         {
             {"choose_card", FirstScreen::choose_card},
             {"prize_counter", FirstScreen::prize_counter},
             {"your_cards", FirstScreen::your_cards},
+            {"continue", FirstScreen::try_again},
+            {"end", FirstScreen::end},
+            {"story", FirstScreen::story},
         },
     };
     for (const auto& [name, screen] : names) {
@@ -141,7 +145,7 @@ TEST_CASE("--screen takes the name of a screen between two fights") {
         REQUIRE(!options.has_value());
         CHECK(options.error() ==
               std::format("--screen: there is no screen \"{}\". The screens are: choose_card, "
-                          "prize_counter, your_cards",
+                          "prize_counter, your_cards, continue, end, story",
                           wrong));
     }
     CHECK(!read_options(std::array{"--screen"}));
@@ -170,6 +174,22 @@ TEST_CASE("only a game that a person plays keeps its settings") {
     options.frames = 0;
     options.screenshot = "a.png";
     CHECK(!keeps_settings(options));
+}
+
+TEST_CASE("only whole games from their start, with the normal cards, keep the best score") {
+    CHECK(keeps_best_score({}));
+    CHECK(keeps_best_score(read_options(std::array{"--fight", "--seed", "7"}).value()));
+    for (const auto& [name, value] : {
+             std::pair{"--cards", "all"},
+             std::pair{"--cards", "laser"},
+             std::pair{"--enemy", "claw_machine"},
+             std::pair{"--screen", "end"},
+             std::pair{"--screen", "story"},
+             std::pair{"--frames", "5"},
+             std::pair{"--screenshot", "a.png"},
+         }) {
+        CHECK(!keeps_best_score(read_options(std::array{name, value}).value()));
+    }
 }
 
 TEST_CASE("other arguments are not valid") {

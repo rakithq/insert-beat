@@ -6,6 +6,7 @@ title.name = INSERT BEAT
 title.play = Play
 title.settings = Settings
 title.quit = Quit
+title.best = Best score: {}
 
 delay_test.name = SOUND DELAY
 delay_test.help = Listen, and do not look at the screen. Press the button on each click.
@@ -60,7 +61,6 @@ fight.blocked = Blocked
 fight.new_health = +{}
 fight.won = You win
 fight.lost = You lose
-fight.all_won = You beat all three machines.
 fight.got_health = +{} health
 fight.got_tokens = +{} {token|tokens}
 fight.got_overdrive_tokens = +{} {token|tokens} for overdrives
@@ -98,6 +98,46 @@ your_cards.count = {} {card|cards}
 your_cards.take_out = TAKE A CARD OUT
 your_cards.take_out_help = Choose a card to take out of your pack for {} tokens.
 your_cards.take_out_again = Press it again to take it out for {} tokens.
+
+continue.name = CONTINUE?
+continue.health = The same fight again, with full health for you.
+continue.enemy = The machine starts with {} of its {} health.
+continue.cost = It costs {} points.
+continue.no_hurry = Take your time. Nobody else is here.
+continue.yes = Continue
+continue.to_title = Back to the title
+
+# The night cleaner, before each machine and at the end.
+story.claw_machine.1 = Two in the morning. You clean the arcade, as always.
+story.claw_machine.2 = Behind a machine, you find a pack of old cards.
+story.claw_machine.3 = You pick it up, and all the lights go on.
+story.dance_machine.1 = The claw machine gives you a toy and is quiet again.
+story.dance_machine.2 = Next to it, somebody counts to four, again and again.
+story.dance_machine.3 = You only wanted to mop the dance floor.
+story.oldest_machine.1 = The dance machine takes a bow and turns its lights off.
+story.oldest_machine.2 = In the last corner stands a machine with no plug.
+story.oldest_machine.3 = It snores.
+story.end.1 = The hall is quiet, and the floor is almost clean.
+story.end.2 = You put the cards back behind the machine.
+story.end.3 = Tomorrow night, somebody has to clean here again.
+story.go_on = Go on
+
+end.name = YOUR SCORE
+end.enemies = Machines
+end.cards_on_beat = Cards on the beat
+end.overdrives = Overdrives
+end.health = Health left
+end.continues = Continue?
+end.count = {} × {}
+end.total = Total
+end.best = Best score: {}
+end.new_best = New best score
+end.made = Made by The Rakit Authors with Rakit UI and Rakit Audio.
+end.fonts = Fonts: Chakra Petch by The Chakra Petch Project Authors, Monoton by Vernon Adams.
+end.sounds = Sounds: Kenney. Samples: Uberproduktion, HarryPeeks, ankealtd, HenryRichard, karch.
+end.more = The file assets/LICENSE.md lists all of them.
+end.play_again = Play again
+end.to_title = Back to the title
 
 enemy.claw_machine = Claw machine
 enemy.dance_machine = Dance machine

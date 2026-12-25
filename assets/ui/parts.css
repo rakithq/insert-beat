@@ -1,0 +1,67 @@
+/* The story, "Continue?" and the end of a game. No button that leaves something is where the
+ * screen before it has the button that opens it: a double click must change nothing. So the
+ * buttons of these screens are not in the middle, where the fight and the title screen have
+ * theirs, and not where a fight has "End turn". */
+
+h1 { margin: 0; }
+.sign { position: absolute; left: 0; right: 0; top: 1.4rem; text-align: center; }
+
+/* "Continue?" */
+.screen-of-machine { position: absolute; left: 24rem; top: 7rem; width: 16rem; height: 14rem;
+                     box-sizing: border-box; border: 0.3rem solid #7a4fa8; border-radius: 1.6rem;
+                     background: linear-gradient(#0d0720, #1f0f45); }
+.countdown { position: absolute; left: 0; right: 0; top: 0; text-align: center;
+             font-family: "Monoton"; font-size: 9rem; line-height: 13.4rem; color: #ffd1f0;
+             text-shadow: 0 0 1.2rem #ff2e88; }
+.countdown.waits { color: #c9b8e0; text-shadow: none; }
+.glow { position: absolute; left: 24rem; top: 7rem; width: 16rem; height: 14rem;
+        box-sizing: border-box; border: 0.3rem solid var(--pink); border-radius: 1.6rem;
+        box-shadow: 0 0 1.6rem 0.2rem var(--pink); }
+.offer { position: absolute; left: 0; right: 0; top: 24.6rem; text-align: center;
+         font-size: 1.3rem; line-height: 2rem; }
+.cost { color: var(--yellow); font-weight: bold; }
+.no-hurry { position: absolute; left: 0; right: 0; top: 31.8rem; text-align: center;
+            font-size: 1.1rem; }
+.screen-of-machine ~ .left { position: absolute; left: 6rem; top: 12.4rem; width: 14rem; }
+.screen-of-machine ~ .right { position: absolute; left: 44rem; top: 12.4rem; width: 14rem; }
+
+/* The story. */
+.story { position: absolute; left: 6rem; top: 6rem; width: 52rem; height: 18rem;
+         box-sizing: border-box; background-color: #140a30; border: 0.2rem solid var(--turquoise);
+         border-radius: 1rem; box-shadow: 0 0 2rem #2ff3e088; }
+.lines { position: absolute; left: 13rem; top: 2.6rem; right: 1.6rem; font-size: 1.4rem;
+         line-height: 2.7rem; }
+#go-on { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 11rem; }
+/* The pack of old cards. */
+.pack-of-cards { position: absolute; left: 3.6rem; top: 3.4rem; width: 6rem; height: 9rem;
+                 .one, .two, .three { position: absolute; left: 0; top: 0; width: 5.6rem;
+                                      height: 8.2rem; box-sizing: border-box;
+                                      border-radius: 0.7rem; border: 0.18rem solid #7a4fa8;
+                                      background: linear-gradient(#2a1458, #140a30); }
+                 .one { transform: rotate(-14deg); }
+                 .two { transform: rotate(-4deg); border-color: var(--turquoise); }
+                 .three { transform: rotate(7deg); border-color: var(--pink);
+                          box-shadow: 0 0 1.2rem #ff2e8899; }
+                 .note { position: absolute; left: 1.7rem; top: 2.9rem; width: 1.8rem;
+                         height: 1.8rem; border-radius: 50%; border: 0.18rem solid var(--yellow);
+                         box-shadow: 0 0 0.8rem #ffd23f88; } }
+
+/* The end. */
+.score { position: absolute; left: 14rem; top: 5.6rem; width: 36rem; box-sizing: border-box;
+         padding: 0.5rem 1.6rem 0.7rem; border: 0.15rem solid #7a4fa8; border-radius: 1rem;
+         background-color: #140a30; }
+.part, .total { display: flex; line-height: 2rem; font-size: 1.25rem; }
+.part > :first-child, .total > :first-child { flex: 1; }
+.count { width: 10rem; text-align: right; color: #c9b8e0; }
+.points { width: 9rem; text-align: right; }
+.costs .points { color: #ffb3d6; }
+.total { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 0.1rem solid #7a4fa8;
+         line-height: 2.6rem; font-size: 1.9rem; font-weight: bold; color: var(--yellow); }
+.new-best, .best { position: absolute; left: 0; right: 0; top: 21.9rem; text-align: center;
+                   font-size: 1.4rem; font-weight: bold; color: var(--yellow); }
+.new-best span { display: inline-block; padding: 0.1rem 1.4rem; border-radius: 1.4rem; color: #140a30;
+                 background-color: var(--yellow); box-shadow: 0 0 1.4rem var(--yellow); }
+.credits { position: absolute; left: 0; right: 0; top: 24.9rem; text-align: center;
+           font-size: 0.95rem; line-height: 1.3rem; }
+.score ~ .left { position: absolute; left: 14rem; bottom: 1.4rem; width: 14rem; }
+.score ~ .right { position: absolute; left: 36rem; bottom: 1.4rem; width: 14rem; }

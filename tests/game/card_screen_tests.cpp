@@ -442,7 +442,9 @@ TEST_CASE("Hold the note keeps the lamps on after a miss") {
 }
 
 TEST_CASE("Play again uses the same pack in the same order") {
-    const TestGame game(with_cards({"laser", "final_round", "remix"}));
+    TestGameOptions options = with_cards({"laser", "final_round", "remix"});
+    options.enemy = &insert_beat::rules::enemies::claw_machine;
+    const TestGame game(options);
     REQUIRE(game.update());
     for (int turns = 0; turns < 8; ++turns) {
         game.click("end-turn");

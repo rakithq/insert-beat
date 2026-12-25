@@ -1,12 +1,14 @@
-// The way through one game: the three fights, and the new card and the prize
-// counter between them.
+// The way through one game: the three fights, the new card and the prize counter
+// between them, and a second try after a lost fight.
 #pragma once
 
 #include "rules/cards.hpp"
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 #include "rules/random.hpp"
+#include "rules/score.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -39,7 +41,15 @@ inline constexpr std::size_t fewest_cards = 5;
 // Why the player cannot buy a prize.
 enum class Obstacle : std::uint8_t { none, bought, full_health, small_pack, too_few_tokens };
 
-// Where the player is.
+// The health of an enemy at the start of a try, when the player continued this often
+// in the same fight. Each time takes a tenth of its full health away, so nobody gets
+// stuck. The last tenth stays.
+constexpr int enemy_health_after(int full_health, int continues) noexcept {
+    constexpr int parts = 10;
+    return full_health * std::max(parts - continues, 1) / parts;
+}
+
+// Where the player is. After a lost fight, the player can continue.
 enum class Stop : std::uint8_t { fight, new_card, prize_counter, won, lost };
 
 // What a won fight gave.
@@ -59,6 +69,8 @@ struct WayState {
     // The place of the fight in the table of all enemies. After a fight, it is still
     // the one of that fight until the player leaves the prize counter.
     std::size_t fight = 0;
+    // How often the player continued in this fight.
+    int continues = 0;
     // The start pack, and behind it the other cards in the order in which they came.
     std::vector<Card> pack;
     int health = most_health;
@@ -71,6 +83,8 @@ struct WayState {
     std::array<bool, prices.size()> bought{};
     // The place of the bought card in cards_for_sale.
     std::optional<std::size_t> bought_card;
+    // Of the whole game until now.
+    Score score;
 };
 
 // It has no screen, and it does not play the fights: make_fight gives the next one,
@@ -91,6 +105,10 @@ class Way {
     // because nothing comes after it.
     std::optional<Reward> end_fight(const FightState& result);
 
+    // Goes back to the start of the lost fight: the player has the same cards and full
+    // health, and the enemy has less. The cards come in another order.
+    bool try_again();
+
     // Puts the new card at this place into the pack, and goes to the prize counter.
     bool take_new_card(std::size_t place);
     bool skip_new_card();
@@ -109,6 +127,7 @@ class Way {
     [[nodiscard]] const WayState& state() const noexcept { return state_; }
 
   private:
+    [[nodiscard]] std::uint64_t seed_of_this_try() const;
     void offer_cards();
     // Pays the prize. Gives false when the player cannot buy it.
     bool pay(Prize prize);
