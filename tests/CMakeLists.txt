@@ -41,7 +41,7 @@ if(INSERT_BEAT_BUILD_GAME)
                 game/sound_delay_tests.cpp game/texts_tests.cpp game/way_screen_tests.cpp
         LIBRARIES insert_beat_game)
     insert_beat_add_test(insert_beat_input_tests
-        SOURCES app/input_tests.cpp app/options_tests.cpp app/saved_files_tests.cpp
+        SOURCES app/input_tests.cpp app/options_tests.cpp app/player_files_tests.cpp
                 app/way_input_tests.cpp
         LIBRARIES insert_beat_input insert_beat_game)
     foreach(test IN ITEMS insert_beat_game_tests insert_beat_input_tests)

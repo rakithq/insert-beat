@@ -8,7 +8,7 @@
 
 namespace insert_beat::app {
 
-struct SavedFiles {
+struct PlayerFiles {
     std::string settings;
     // Not in the file of the settings: with no settings, the game starts with the sound
     // delay test, also when there is a best score.
@@ -17,7 +17,7 @@ struct SavedFiles {
 
 // The files in the folder that the system gives the game for its data. Makes the
 // folder. Nothing: there is no such folder.
-[[nodiscard]] std::optional<SavedFiles> find_saved_files();
+[[nodiscard]] std::optional<PlayerFiles> find_player_files();
 
 // Gives nothing when there is no file, or when it is damaged.
 [[nodiscard]] std::optional<game::Settings> load_settings(const std::string& file);

@@ -2,7 +2,7 @@
 
 #include "app/log.hpp"
 #include "app/options.hpp"
-#include "app/saved_files.hpp"
+#include "app/player_files.hpp"
 #include "game/game.hpp"
 #include "game/settings.hpp"
 #include "rakit_audio.h"
@@ -33,12 +33,12 @@ Uint64 random_seed() {
 
 // Gives the game the settings and the best score of the last start, and a place to save
 // them.
-void set_up_saved_files(game::GameOptions& game_options, const Options& options) {
+void set_up_player_files(game::GameOptions& game_options, const Options& options) {
     if (!keeps_settings(options)) {
         game_options.settings = game::Settings{};
         return;
     }
-    const std::optional<SavedFiles> files = find_saved_files();
+    const std::optional<PlayerFiles> files = find_player_files();
     if (!files) {
         fail("cannot find the folder of the settings");
         return;
@@ -80,7 +80,7 @@ std::unique_ptr<game::Game> create_game(rkui_sdl3_gpu_renderer* renderer, Uint32
     }
     game_options.enemy = options.enemy;
     game_options.log = [](std::string_view problem) { write_log(std::string(problem)); };
-    set_up_saved_files(game_options, options);
+    set_up_player_files(game_options, options);
     // SDL gives each event a time of this clock.
     if (rkau_sdl3_get_clock(&game_options.clock) != RKAU_OK) {
         fail("cannot get the clock of the audio");

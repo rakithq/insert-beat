@@ -1,4 +1,4 @@
-#include "app/saved_files.hpp"
+#include "app/player_files.hpp"
 
 #include "game/best_score.hpp"
 #include "game/settings.hpp"
@@ -63,14 +63,14 @@ bool write_file(const std::string& file, const std::string& text) {
 
 } // namespace
 
-std::optional<SavedFiles> find_saved_files() {
+std::optional<PlayerFiles> find_player_files() {
     const std::unique_ptr<char, void (*)(void*)> folder(SDL_GetPrefPath("Rakit", "Insert Beat"),
                                                         SDL_free);
     if (folder == nullptr) {
         return std::nullopt;
     }
     const std::string path = folder.get();
-    return SavedFiles{.settings = path + "settings.txt", .best_score = path + "best_score.txt"};
+    return PlayerFiles{.settings = path + "settings.txt", .best_score = path + "best_score.txt"};
 }
 
 std::optional<game::Settings> load_settings(const std::string& file) {
