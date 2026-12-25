@@ -1,11 +1,13 @@
 #include "game/fight_screen.hpp"
 
 #include "game/audio.hpp"
+#include "game/card_view.hpp"
 #include "game/screen.hpp"
 #include "rakit_ui.h"
 #include "rules/cards.hpp"
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
+#include "rules/way.hpp"
 
 #include <algorithm>
 #include <array>
@@ -24,28 +26,6 @@ namespace insert_beat::game {
 namespace {
 
 constexpr std::int32_t most_player_health = rules::most_health;
-
-void bind_value(rkui_item* item, std::string_view name, rkui_binding_type type, const void* data) {
-    const rkui_binding binding = make_binding(type, data);
-    rkui_item_bind(item, name.data(), name.size(), &binding);
-}
-
-void bind_value(rkui_item* item, std::string_view name, std::int32_t value) {
-    bind_value(item, name, RKUI_BINDING_INT32, &value);
-}
-
-void bind_value(rkui_item* item, std::string_view name, float value) {
-    bind_value(item, name, RKUI_BINDING_FLOAT, &value);
-}
-
-void bind_value(rkui_item* item, std::string_view name, bool value) {
-    bind_value(item, name, RKUI_BINDING_BOOLEAN, &value);
-}
-
-// `value` ends with a zero.
-void bind_value(rkui_item* item, std::string_view name, const char* value) {
-    bind_value(item, name, RKUI_BINDING_STRING, value);
-}
 
 // The seconds of the steps. The player must be able to follow the enemy.
 constexpr float step_time = 0.5F;
@@ -85,20 +65,6 @@ bool can_follow(const Audio& audio, Audio::Cue& sound, float seconds, float paus
                           : seconds >= pause;
 }
 
-const char* name_of(rules::CardKind kind) noexcept {
-    switch (kind) {
-    case rules::CardKind::attack:
-        return "attack";
-    case rules::CardKind::defence:
-        return "defence";
-    case rules::CardKind::rhythm:
-        return "rhythm";
-    case rules::CardKind::power:
-        return "power";
-    }
-    return "";
-}
-
 // The sound event of a card.
 std::string_view sound_of(rules::CardKind kind) noexcept {
     switch (kind) {
@@ -114,31 +80,9 @@ std::string_view sound_of(rules::CardKind kind) noexcept {
     return "";
 }
 
-int sum_of(const rules::Powers& powers) noexcept {
-    return powers.attack_damage + powers.beat_damage + powers.turn_block;
-}
-
 float percent(int part, int whole) noexcept {
     constexpr float all = 100.0F;
     return all * static_cast<float>(part) / static_cast<float>(whole);
-}
-
-void bind_card(rkui_item* item, const rules::Card& card, const rules::Powers& powers) {
-    bind_value(item, "id", card.id);
-    bind_value(item, "kind", name_of(card.kind));
-    bind_value(item, "energy", card.energy);
-    // The numbers in the text of the card. An attack has its damage and its hits.
-    // Each other card has one number or none, so all others in the sum are 0.
-    const bool attacks = card.kind == rules::CardKind::attack;
-    bind_value(item, "amount",
-               attacks ? rules::hit_damage(card, powers)
-                       : card.block + card.health + card.cards + sum_of(card.powers));
-    bind_value(item, "hits", card.hits);
-    // One of these is the bonus of the card, and the others are 0.
-    const rules::Bonus& bonus = card.bonus;
-    bind_value(item, "bonus",
-               bonus.damage + bonus.hits + bonus.block + bonus.health + bonus.cards + bonus.energy +
-                   sum_of(bonus.powers));
 }
 
 const char* verdict_on(const rules::PlayedCard& played, Audio::Press press) noexcept {
@@ -262,14 +206,16 @@ rkui_list FightScreen::make_arrow_list() {
 }
 
 std::unique_ptr<Screen> FightScreen::create(rkui_context* ui, Audio& audio,
-                                            const std::string& assets_folder, rules::Fight fight) {
-    std::unique_ptr<FightScreen> screen(new FightScreen(ui, audio, std::move(fight)));
+                                            const std::string& assets_folder, rules::Fight fight,
+                                            rules::Way* way) {
+    std::unique_ptr<FightScreen> screen(new FightScreen(ui, audio, std::move(fight), way));
     return screen->load(assets_folder + "ui/fight.html") ? std::move(screen) : nullptr;
 }
 
-FightScreen::FightScreen(rkui_context* ui, Audio& audio, rules::Fight fight)
-    : Screen(ui, "fight"), audio_(&audio), fight_(std::move(fight)), shown_(fight_.state()),
-      most_enemy_health_(shown_.enemy_health), has_arrows_(fight_.enemy().lights_two_beats) {
+FightScreen::FightScreen(rkui_context* ui, Audio& audio, rules::Fight fight, rules::Way* way)
+    : Screen(ui, "fight"), audio_(&audio), fight_(std::move(fight)), way_(way),
+      shown_(fight_.state()), most_enemy_health_(shown_.enemy_health),
+      has_arrows_(fight_.enemy().lights_two_beats) {
     bind_values();
     bind_lists();
     add_functions();
@@ -309,6 +255,11 @@ void FightScreen::bind_values() {
     bind("enemy_takes", &enemy_takes_);
     bind("over", &over_);
     bind("won", &won_);
+    bind("goes_on", &goes_on_);
+    bind("game_won", &game_won_);
+    bind("got_health", &reward_.health);
+    bind("got_tokens", &reward_.tokens);
+    bind("got_overdrive_tokens", &reward_.overdrive_tokens);
 }
 
 void FightScreen::bind_lists() {
@@ -377,9 +328,8 @@ void FightScreen::add_functions() {
     add_function(
         "press_card",
         [](void* screen, const rkui_call* call) {
-            if (call->argument_count == 1 && call->arguments[0].number >= 0.0) {
-                static_cast<FightScreen*>(screen)->press_card(
-                    static_cast<std::size_t>(call->arguments[0].number));
+            if (const std::optional<std::size_t> place = place_in(*call)) {
+                static_cast<FightScreen*>(screen)->press_card(*place);
             }
         },
         this);
@@ -396,9 +346,15 @@ void FightScreen::add_functions() {
         },
         this);
     add_function(
+        "go_on",
+        [](void* screen, const rkui_call* /*call*/) {
+            static_cast<FightScreen*>(screen)->choose(Choice::go_on);
+        },
+        this);
+    add_function(
         "play_again",
         [](void* screen, const rkui_call* /*call*/) {
-            static_cast<FightScreen*>(screen)->choose(Choice::fight);
+            static_cast<FightScreen*>(screen)->choose(Choice::new_game);
         },
         this);
     add_function(
@@ -541,7 +497,7 @@ void FightScreen::show_enemy() {
 
 std::string FightScreen::focus_target() const {
     if (step_ == Step::over) {
-        return "play-again";
+        return goes_on_ ? "go-on" : "play-again";
     }
     if (step_ != Step::player) {
         return {};
@@ -625,7 +581,12 @@ void FightScreen::go_to(Step step, float time) noexcept {
 }
 
 void FightScreen::end_the_fight(float time) {
-    audio_->end_fight_music();
+    if (way_ != nullptr) {
+        reward_ = way_->end_fight(fight_.state()).value_or(rules::Reward{});
+        goes_on_ = way_->state().stop == rules::Stop::new_card;
+        game_won_ = way_->state().stop == rules::Stop::won;
+    }
+    audio_->end_fight_music(goes_on_);
     go_to(Step::ends, time);
 }
 
@@ -687,6 +648,8 @@ void FightScreen::next_step() {
         go_to(Step::player);
         break;
     case Step::ends:
+        // The panel tells the reward, so the health of the player goes up with it.
+        shown_.player_health += reward_.health;
         go_to(Step::over);
         break;
     }

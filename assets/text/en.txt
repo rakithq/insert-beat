@@ -60,8 +60,44 @@ fight.blocked = Blocked
 fight.new_health = +{}
 fight.won = You win
 fight.lost = You lose
+fight.all_won = You beat all three machines.
+fight.got_health = +{} health
+fight.got_tokens = +{} {token|tokens}
+fight.got_overdrive_tokens = +{} {token|tokens} for overdrives
+fight.go_on = Go on
 fight.play_again = Play again
 fight.to_title = Back to the title
+
+way.health = Health
+way.tokens = Tokens
+way.your_cards = Your cards
+way.go_on = Go on
+way.back = Back
+
+choose_card.name = NEW CARD
+choose_card.help = Choose a card for your pack, or skip.
+choose_card.again = Press it again to take it.
+choose_card.skip = Skip
+
+counter.name = PRIZE COUNTER
+counter.help = Buy each prize once, or go on.
+counter.again = Press it again to buy it.
+counter.price = {} {token|tokens}
+counter.health = Health
+counter.health_effect = Get {} health
+counter.take_out = Take a card out
+counter.take_out_effect = Your pack gets one card smaller
+counter.short = {} {token|tokens} short
+counter.bought = Bought
+counter.one_card = One card each visit
+counter.full_health = Your health is full
+counter.small_pack = Your pack is too small
+
+your_cards.name = YOUR CARDS
+your_cards.count = {} {card|cards}
+your_cards.take_out = TAKE A CARD OUT
+your_cards.take_out_help = Choose a card to take out of your pack for {} tokens.
+your_cards.take_out_again = Press it again to take it out for {} tokens.
 
 enemy.claw_machine = Claw machine
 enemy.dance_machine = Dance machine

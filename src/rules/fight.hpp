@@ -59,6 +59,8 @@ struct FightState {
     // The cards on the beat in a row. The fourth one is an overdrive, and the
     // lamps start again, so there are at most 3.
     int lamps = 0;
+    // All overdrives of this fight.
+    int overdrives = 0;
     // The next card counts as on the beat, also when its press is not.
     bool next_on_beat = false;
     // A miss turns no lamp off until the end of this turn.

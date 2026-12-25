@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="cards.css">
+  <link rel="stylesheet" href="way.css">
+</head>
+<body data-on-back="put_down()">
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="stage" data-model="choose_card">
+    <h1 class="sign" data-l10n="choose_card.name"></h1>
+    <p id="help" class="help" data-if="!has_chosen" data-l10n="choose_card.help"></p>
+    <p id="again" class="help again" data-if="has_chosen" data-l10n="choose_card.again"></p>
+
+    <div class="offer">
+      <div class="place" data-for="card in cards" data-class-chosen="card.chosen">
+        <button id="card-{{card.place}}" class="card {{card.kind}} {{card.id}}" data-on-press="press_card(card.place)">
+          <div class="cost">{{card.energy}}</div>
+          <div class="picture"><div class="shape a"></div><div class="shape b"></div><div class="shape c"></div></div>
+          <div class="words">
+            <div id="name-{{card.place}}" class="name" data-l10n="card.{{card.id}}.name"></div>
+            <div id="effect-{{card.place}}" class="effect">{{text('card.', card.id, '.effect', card.amount, card.hits)}}</div>
+          </div>
+          <div id="bonus-{{card.place}}" class="bonus"><span data-l10n="fight.bonus"></span>
+            <b>{{text('card.', card.id, '.bonus', card.bonus)}}</b></div>
+          <div class="reach"></div>
+        </button>
+      </div>
+    </div>
+
+    <div class="player">
+      <p><span data-l10n="way.health"></span> <b id="health">{{health}} / {{most_health}}</b></p>
+      <p><span data-l10n="way.tokens"></span> <b id="tokens" class="tokens">{{tokens}}</b></p>
+    </div>
+    <button id="your-cards" class="your-cards" data-l10n="way.your_cards" data-on-click="open_your_cards()"></button>
+    <button id="skip" data-l10n="choose_card.skip" data-on-click="skip()"></button>
+  </div>
+</body>
+</html>

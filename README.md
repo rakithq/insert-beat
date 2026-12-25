@@ -9,12 +9,10 @@ interactive music) together in a real game.
 
 ![The title screen: a pink neon sign with the name of the game, and the buttons Play, Settings and Quit](docs/images/title-screen.png)
 
-> **Status: in work.** You can fight all three machines with music, and your cards are
-> stronger on the beat. A short test fits the beat to your speakers or headphones. The
-> way from one fight to the next is not there yet: "Play" starts the fight against the
-> claw machine, and the option `--enemy` starts the other two. All 20 cards work, but
-> you start with the first 3 kinds, and the prize counter that gives you the others is
-> not there yet. To play with them now, use the option `--cards`. See
+> **Status: in work.** You can play a whole game: all three machines with music, and a
+> new card and the prize counter after the first two. Your cards are stronger on the beat,
+> and a short test fits the beat to your speakers or headphones. The story, the score and
+> a second try after a lost fight are not there yet. See
 > [the game design](docs/specs/game-design.md) for the plan.
 
 ![The first fight: a claw machine with angry eyes, the health of both sides, the ring that shows the beat, four lamps and a hand of cards with their bonus for the beat](docs/images/fight.png)
@@ -25,6 +23,16 @@ oldest machine sleeps until you take half of its health.
 ![The fight against the dance machine: two of four arrows on its body are lit, and the marks that run to the ring are arrows too](docs/images/dance-machine.png)
 
 ![The fight against the oldest machine: it is awake, with angry eyes, a large mouth with teeth and red light](docs/images/oldest-machine.png)
+
+After a won fight, you get some health back and tokens, and you take one of three new
+cards. At the prize counter you pay with the tokens: for a card, for health, or to take a
+weak card out of your pack.
+
+![Choose a new card: three large cards, one of them chosen, and the buttons Your cards and Skip](docs/images/choose-card.png)
+
+![The prize counter: three cards, health and "Take a card out" with their prices. Some are dark and tell the reason, for example "2 tokens short"](docs/images/prize-counter.png)
+
+![Your cards: all cards of the pack in a grid that scrolls](docs/images/your-cards.png)
 
 ## Build and play
 
@@ -50,30 +58,31 @@ cmake --workflow --preset release
 build/release/game/insert-beat
 ```
 
-| Input | Move | Press | Put a card down |
+| Input | Move | Press | Put a card down, or go back |
 | --- | --- | --- | --- |
-| Mouse | Move | Left button | |
+| Mouse | Move, and the wheel scrolls your cards | Left button | |
 | Keyboard | Arrows, or Tab | Enter or Space | Escape |
 | Gamepad | D-pad | A (the lower button) | B (the right button) |
 
-In a fight, the first press on a card chooses it, and the second press plays it.
+The first press on a card chooses it, and the second press plays it, takes it or buys it.
 "End turn" needs one press.
 
 These options are for tests and pictures:
 
 | Option | What it does |
 | --- | --- |
-| `--fight` | Starts with the fight, not with the title screen |
-| `--enemy dance_machine` | Each fight is against this enemy: `claw_machine`, `dance_machine` or `oldest_machine` |
-| `--cards laser,remix,remix` | Starts each fight with exactly these cards, and you draw them in this order. `--cards all` gives you one of each card, mixed |
-| `--seed 7` | Gives the first fight this seed, so its cards always come in the same order |
+| `--fight` | Starts with the first fight, not with the title screen |
+| `--enemy dance_machine` | Each fight is against this enemy, and nothing comes after it: `claw_machine`, `dance_machine` or `oldest_machine` |
+| `--screen prize_counter` | Starts between the first two fights, with 38 health and 17 tokens: `choose_card`, `prize_counter` or `your_cards`. It does not go with `--fight` or `--enemy` |
+| `--cards laser,remix,remix` | Starts each game with exactly these cards, and you draw them in this order. `--cards all` gives you one of each card, mixed |
+| `--seed 7` | Gives the first game this seed. With the same choices, you get the same cards and prizes |
 | `--screenshot fight.png` | Saves a picture of the first screen, with no window |
 | `--frames 60` | Stops after 60 frames |
 
 The names for `--cards` are the names in
 [the list of the 20 cards](docs/specs/game-design.md#the-20-cards) in small letters,
 with `_` for each space: `quick_jab`, `button_mash`, `hold_the_note` and so on. With
-a wrong name of a card or an enemy, the game does not start and shows all names.
+a wrong name of a card, an enemy or a screen, the game does not start and shows all names.
 
 ### Play on the beat
 
@@ -118,7 +127,7 @@ When the file is damaged or gone, the game starts as at the first time. With
 
 | Folder | What it has |
 | --- | --- |
-| [src/rules](src/rules) | The rules of the fight. They use only the C++ standard library. `scripts/check-rules-includes.sh` checks this. |
+| [src/rules](src/rules) | The rules of the fights and of the way between them. They use only the C++ standard library. `scripts/check-rules-includes.sh` checks this. |
 | [src/game](src/game) | The screens, the music and the beat, with no window and no audio device |
 | [src/app](src/app) | The program: window, input, GPU, audio device and the file of the settings |
 | [assets](assets) | HTML, CSS, fonts, music and sounds, and all texts of the game in [text/en.txt](assets/text/en.txt) |
@@ -127,8 +136,8 @@ When the file is damaged or gone, the game starts as at the first time. With
 `cmake --workflow --preset rules` builds and tests only the rules. It needs no
 SDL3 and downloads nothing.
 
-The tests also play thousands of fights against all three enemies, with players who
-hit the beat never, or with 40%, 70% or 95% of their cards. To see the tables, run
+The tests also play thousands of fights and whole games, with players who hit the beat
+never, or with 40%, 70% or 95% of their cards. To see the tables, run
 `build/release/tests/insert_beat_rules_tests tables`.
 
 The code follows the

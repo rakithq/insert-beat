@@ -1,11 +1,13 @@
 #include "rakit_test.hpp"
 #include "rakit_ui.h"
+#include "rules/enemies.hpp"
 #include "test_game.hpp"
 
 #include <cmath>
 #include <string>
 #include <string_view>
 
+using insert_beat::rules::enemies::claw_machine;
 using insert_beat::test::TestGame;
 
 // The hand of seed 7: Quick jab, Quick jab, Coin shield, Coin shield, Quick jab.
@@ -521,7 +523,7 @@ void win(const TestGame& game) {
 } // namespace
 
 TEST_CASE("the player wins: the last hit shows first, and then the choices") {
-    TestGame game({.seed = 7, .start_with_fight = true});
+    TestGame game({.seed = 7, .start_with_fight = true, .enemy = &claw_machine});
     REQUIRE(game.game != nullptr);
     REQUIRE(game.update());
     win(game);
@@ -563,7 +565,7 @@ TEST_CASE("the player loses when the health is gone") {
 }
 
 TEST_CASE("Play again starts a new fight with other cards") {
-    TestGame game({.seed = 7, .start_with_fight = true});
+    TestGame game({.seed = 7, .start_with_fight = true, .enemy = &claw_machine});
     REQUIRE(game.game != nullptr);
     REQUIRE(game.update());
     win(game);
@@ -575,7 +577,7 @@ TEST_CASE("Play again starts a new fight with other cards") {
     CHECK(!game.shows("won"));
     CHECK(game.focus() == "card-0");
     // The new fight has seed 8.
-    TestGame next({.seed = 8, .start_with_fight = true});
+    TestGame next({.seed = 8, .start_with_fight = true, .enemy = &claw_machine});
     REQUIRE(next.game != nullptr);
     REQUIRE(next.update());
     for (const std::string_view card : {"card-0", "card-1", "card-2", "card-3", "card-4"}) {
@@ -585,7 +587,7 @@ TEST_CASE("Play again starts a new fight with other cards") {
 }
 
 TEST_CASE("a double click on Back to the title does not start a new fight") {
-    TestGame game({.seed = 7, .start_with_fight = true});
+    TestGame game({.seed = 7, .start_with_fight = true, .enemy = &claw_machine});
     REQUIRE(game.game != nullptr);
     REQUIRE(game.update());
     win(game);
@@ -599,19 +601,18 @@ TEST_CASE("a double click on Back to the title does not start a new fight") {
 }
 
 TEST_CASE("the choices at the end hide no other text") {
-    TestGame game({.seed = 7, .start_with_fight = true});
+    TestGame game({.seed = 7, .start_with_fight = true, .enemy = &claw_machine});
     REQUIRE(game.game != nullptr);
     REQUIRE(game.update());
     win(game);
     wait(game, 2.0F);
     const rkui_rect result = game.box_of("result");
-    const rkui_rect next = game.box_of("next");
-    CHECK(result.x + result.width < next.x);
+    CHECK(result.x + result.width < game.box_of("enemy-health").x);
     CHECK(result.y + result.height < game.box_of("card-0").y);
 }
 
 TEST_CASE("Back to the title shows the title screen, and Play works again") {
-    TestGame game({.seed = 7, .start_with_fight = true});
+    TestGame game({.seed = 7, .start_with_fight = true, .enemy = &claw_machine});
     REQUIRE(game.game != nullptr);
     REQUIRE(game.update());
     win(game);

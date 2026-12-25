@@ -5,11 +5,13 @@
 #include "game/screen.hpp"
 #include "game/settings.hpp"
 #include "game/texts.hpp"
+#include "game/your_cards_screen.hpp"
 #include "rakit_audio.h"
 #include "rakit_ui.h"
 #include "rules/cards.hpp"
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
+#include "rules/way.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -28,6 +30,17 @@ namespace insert_beat::game {
 constexpr std::uint32_t default_sample_rate = 48000;
 constexpr std::uint32_t default_channel_count = 2;
 
+// The screen at the start of the program.
+enum class FirstScreen : std::uint8_t {
+    title,
+    fight,
+    // These three show the way after a won fight: the player has 38 health and 17
+    // tokens. They need a way, so an enemy in GameOptions changes them to a fight.
+    choose_card,
+    prize_counter,
+    your_cards,
+};
+
 struct GameOptions {
     // The folder of the assets (UTF-8), with a slash at the end.
     std::string assets_folder;
@@ -40,14 +53,15 @@ struct GameOptions {
     // The clock of the times of set_press_time. The audio device asks it for the
     // time too. All zero: there is no beat, and each card misses it.
     rkau_clock clock{};
-    // The first fight gets this seed, and each fight after it the next number.
+    // The first game gets this seed, and each game after it the next number.
     std::uint64_t seed = 0;
-    // The cards of the player at the start of each fight, and their order.
+    // The cards of the player at the start of each game, and their order in a fight.
     std::vector<rules::PackRow> pack{rules::start_pack.begin(), rules::start_pack.end()};
     rules::PackOrder pack_order = rules::PackOrder::mixed;
-    rules::Enemy enemy = rules::enemies::claw_machine;
-    // Starts with a fight in place of the title screen.
-    bool start_with_fight = false;
+    // Nothing: a game is the way through all three fights. With an enemy, each game is
+    // only one fight against it.
+    std::optional<rules::Enemy> enemy;
+    FirstScreen first_screen = FirstScreen::title;
     // The saved settings. Nothing: this is the first start, so the game begins
     // with the sound delay test when there is an audio device.
     std::optional<Settings> settings;
@@ -116,7 +130,12 @@ class Game {
     [[nodiscard]] bool create_ui();
     [[nodiscard]] bool open_first_screen();
     [[nodiscard]] bool open_title();
-    [[nodiscard]] bool open_fight();
+    [[nodiscard]] bool open_new_game();
+    // The screen of the place on the way where the player is.
+    [[nodiscard]] bool open_stop();
+    [[nodiscard]] bool open_fight(rules::Fight fight, rules::Way* way);
+    // `focus` is the id of the button that gets the focus when the player comes back.
+    [[nodiscard]] bool open_your_cards(YourCardsScreen::Use use, std::string_view focus);
     [[nodiscard]] bool open_settings();
     // `next` is the screen after the test.
     [[nodiscard]] bool open_delay_test(Choice next);
@@ -141,6 +160,12 @@ class Game {
     // The UI asks for a text again and again, but one report is enough.
     std::set<std::string> missing_texts_;
     std::unique_ptr<rkui_context, Destroy> ui_;
+    // Nothing before the first game, and when each game is only one fight. The screen
+    // uses it, so the screen goes first.
+    std::unique_ptr<rules::Way> way_;
+    // The id of the element that gets the focus on the next screen of the way. Empty: the
+    // screen decides.
+    std::string focus_on_way_;
     std::unique_ptr<Screen> screen_;
 };
 

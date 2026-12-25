@@ -60,8 +60,8 @@ Each enemy has one clear trick and repeats its actions in a fixed order.
 | Enemy | Health | Actions in order | Trick |
 | --- | --- | --- | --- |
 | Claw machine | 50 | 7 damage; 5 damage and a grab; 9 damage | The grab takes one random card from your next hand, also when you block all the damage. You get it back one turn later, as an extra card. |
-| Dance machine | 70 | 10 damage; block 8; 6 damage, 2 times | It lights two of four arrows. Only those two beats of the bar give the bonus in this turn. |
-| The oldest machine | 100 | 10 damage; 5 damage, 2 times; block 10; 15 damage | At half health it wakes up. The music changes to its second part, and each hit does 3 more damage. |
+| Dance machine | 70 | 14 damage; block 8; 8 damage, 2 times | It lights two of four arrows. Only those two beats of the bar give the bonus in this turn. |
+| The oldest machine | 100 | 11 damage; 7 damage, 2 times; block 10; 18 damage | At half health it wakes up. The music changes to its second part, and each hit does 3 more damage. |
 
 - **The arrows of the dance machine** are the four beats of a bar: left, down, up and
   right. Each turn lights another pair. A press on a dark arrow is a miss, and it turns
@@ -148,42 +148,45 @@ player is somewhere between them, so a test with real players must confirm the n
 - The **careful** player compares all ways to play the hand, and blocks what the enemy
   shows.
 
-This table shows the way through the three fights with no "Continue?". The health goes
-on, 10 health come back after each fight, and the player takes the best of 3 new cards.
-The prize counter is not in it, so the real game will be easier. Each number comes from
-1,000 games.
+This table shows whole games with no "Continue?". After each fight, the player takes the
+best of the 3 new cards. At the prize counter, this player first buys health when 38 or
+less is left, then the best card, and takes a Quick jab out with the other tokens. Each
+number comes from 1,000 games.
 
-| Cards on the beat | Won, careless | Won, careful | Average turns | Overdrives |
-| --- | --- | --- | --- | --- |
-| Never | 59.8% | 99.6% | 23 | 0 |
-| 40% (random presses) | 91.3% | 100% | 20 | 1.0 |
-| 70% | 99.5% | 100% | 16 | 5.2 |
-| 95% | 100% | 100% | 14 | 9.1 |
+| Cards on the beat | Won, careless | Won, careful | Average turns | Health left | Overdrives |
+| --- | --- | --- | --- | --- | --- |
+| Never | 47.5% | 97.3% | 26 | 23 | 0 |
+| 40% (random presses) | 86.5% | 100% | 22 | 32 | 1.3 |
+| 70% | 99.3% | 100% | 18 | 39 | 6.1 |
+| 95% | 100% | 100% | 16 | 42 | 10.8 |
 
-The turns and the overdrives are of the careful player. Random presses hit a lit arrow
-of the dance machine only half as often, so there they count as 20%.
+The turns, the health and the overdrives are of the careful player. Random presses hit a
+lit arrow of the dance machine only half as often, so there they count as 20%.
 
 What the tables say:
 
-- **The beat always helps.** Against each enemy, more cards on the beat mean fewer turns
-  and more health left.
-- **It is fair with no beat.** Careless play then wins about half of the games: 60% with
-  the best of 3 new cards, 36% with any of them, and 24% with no new card. With good
+- **The beat always helps.** More cards on the beat mean more won games, fewer turns and
+  more health left.
+- **It is fair with no beat.** Careless play then wins about half of the games. With good
   blocks, nearly each game is won.
-- **No new card is a trap.** Each card was in 300 fights against each enemy. A careful
-  player with no beat then wins each fight against the first two enemies, and at least
-  95% against the oldest machine. Hold the note and Bass boost are the weakest cards for
-  this player, because they work only with the beat. From 40% on the beat, no new card
-  costs more than 5 health.
+- **The last fight decides.** Nobody loses against the claw machine, and nearly nobody
+  against the dance machine.
+- **The prize counter matters.** With the best new cards but no prize counter, the careful
+  player with no beat wins 66% of the games and not 97%. The careless player wins 3% and
+  not 48%.
+- **No new card is a trap.** A careful player gets one weak card at the start of the
+  game, and then goes on in a sensible way. With no beat, this player still wins at least
+  88% of the games with each card, and at least 99% from 40% on the beat. Hold the note,
+  Bass boost and Drum fill are the weakest cards with no beat, because they need the beat
+  to be good.
 - **Cards that block are strong** for a player with no beat, above all Neon glow and
   Tilt guard.
 
-An older test showed that Combo starter, Drum fill and Remix together win much less than
-the start pack. A large part of this came from the simulated player, who looked at one
-card at a time. With no beat, the careful player with these three cards still wins 93%
-of the fights against the oldest machine, but with less health left (12, and 22 with
-the start pack). From 40% on the beat, this player wins all of them. So no number
-changed.
+The dance machine and the oldest machine were weaker before the prize counter came. With
+the prize counter and the old numbers, the careless player with no beat won 96% of the
+games, so no fight was in danger. Only the damage of these two enemies went up, by about
+a third. Their health, the claw machine and all cards stayed the same: more health would
+only make the fights longer.
 
 To see all tables, run `insert_beat_rules_tests tables`. The same tests fail when a new
 number breaks one of these promises.
@@ -200,7 +203,17 @@ The way is a straight line, with a few short lines of story between the parts:
 6. End screen with your score
 
 Your health goes with you from fight to fight. After each fight, you get 10
-health back.
+health back, up to 50. After the last fight you get nothing, because nothing comes
+after it.
+
+The same seed and the same choices always give the same game. The offers of cards have
+their own random numbers, so they do not change which cards you draw in a fight.
+
+### A new card
+
+You choose 1 of 3 different cards, or skip. They come from the 17 cards that are not in
+the start pack. A card that you have already can come again: two of the same power card
+add up.
 
 ### Prize counter
 
@@ -210,8 +223,16 @@ sells three things:
 | Prize | Tokens |
 | --- | --- |
 | 1 of 3 cards | 8 |
-| 12 health | 6 |
+| 12 health, up to 50 | 6 |
 | Take one card out of your pack | 5 |
+
+- You can buy each of the three once in a visit, and you can leave at any time. The
+  tokens that you keep are there at the next counter.
+- The 3 cards are not the ones that you could choose just before.
+- Your pack keeps at least 5 cards.
+- A prize that you cannot buy is dark and tells the reason, for example "2 tokens short".
+  It still gets the focus, so a player with a gamepad can read it too.
+- Each prize needs two presses. The first one chooses it, and Escape puts it down.
 
 ### When you lose
 
@@ -254,11 +275,15 @@ samples and synth sounds.
 
 | Part | Where |
 | --- | --- |
-| Calm version | Title, card choice and prize counter |
+| Calm version, 8 bars that repeat | Title, card choice, prize counter and your cards. The title screen has no music yet |
 | Drum fill, one bar | Before each fight |
 | Battle, with one lead instrument for each enemy | The three fights |
 | Second battle part | The oldest machine, from half health |
 | Win and lose endings, a few bars | End of a fight |
+
+After a won fight, the calm version follows the win ending with no break, and it plays
+until the drum fill of the next fight. All its three layers always play, 3 dB quieter
+than their files, so that it is a little quieter than the battle.
 
 The battle has four layers. The lamps turn them on: drums, bass and chords always
 play, then come chord strokes, the lead tune and the overdrive layer.
@@ -281,7 +306,7 @@ arcade. A file in the repository lists each sound with its author and link.
 | Fight | The enemy, its next action, the beat, your cards, energy and lamps |
 | Choose a card | 3 cards, or skip |
 | Prize counter | Cards, health and "take a card out", with prices |
-| Your cards | All cards of your pack, in a grid that scrolls |
+| Your cards | All cards of your pack in a grid that scrolls, with equal cards together |
 | Settings | Volumes, sound delay, beat level, movement, language, full screen |
 | Continue? | The countdown on the beat |
 | End | Your score, your best score and the credits |
@@ -291,7 +316,13 @@ arcade. A file in the repository lists each sound with its author and link.
   in the settings. When the presses do not agree with each other, the game keeps the
   old delay and tells you so.
 - **Controls:** all screens work with the mouse, with the keyboard and with a
-  gamepad. You choose a card first and then play it with a second press.
+  gamepad. You choose a card first and then play it with a second press. It is the same
+  for a new card, for a prize and for the card that you take out.
+- **Focus:** after you buy something, the focus goes to the next prize that you can buy,
+  or to "Go on". In the grid of your cards, the card with the focus is always fully in
+  view.
+- **Fast presses:** the button that opens a screen is never where the next screen has a
+  button that leaves it or costs something. So a double click changes nothing.
 - **Languages:** English and Indonesian. The language changes at once, also in
   the middle of a fight.
 - **Saved on the computer:** only the settings and the best score.

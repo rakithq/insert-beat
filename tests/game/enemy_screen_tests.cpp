@@ -312,11 +312,11 @@ TEST_CASE("the dance machine blocks with one sound and no number") {
     play.skip(1.0);
     end_turn(play);
     CHECK(play.game.text_of("next-block") == "Next: block 8");
-    CHECK(play.game.text_of("player-health") == "40 / 50");
+    CHECK(play.game.text_of("player-health") == "36 / 50");
     end_turn(play);
-    CHECK(play.game.text_of("player-health") == "40 / 50");
+    CHECK(play.game.text_of("player-health") == "36 / 50");
     CHECK(play.game.text_of("enemy-block") == "Block 8");
-    CHECK(play.game.text_of("next-hits") == "Next: 6 damage × 2");
+    CHECK(play.game.text_of("next-hits") == "Next: 8 damage × 2");
     CHECK(play.game.problems.empty());
 }
 

@@ -94,18 +94,20 @@ bool Audio::load() {
 bool Audio::find_music() {
     constexpr std::string_view delay_test = "delay_test";
     constexpr std::string_view fight = "fight";
-    constexpr std::string_view fill = "fill";
-    constexpr std::string_view awake = "battle_awake";
-    constexpr std::string_view end = "end";
     constexpr std::string_view lamps = "lamps";
-    const bool found =
+    bool found =
         rkau_music_find(context(), delay_test.data(), delay_test.size(), &delay_test_) == RKAU_OK &&
         rkau_music_find(context(), fight.data(), fight.size(), &fight_) == RKAU_OK &&
-        rkau_music_find_section(context(), fight_, fill.data(), fill.size(), &fill_) == RKAU_OK &&
-        rkau_music_find_section(context(), fight_, awake.data(), awake.size(), &awake_) ==
-            RKAU_OK &&
-        rkau_music_find_section(context(), fight_, end.data(), end.size(), &end_) == RKAU_OK &&
         rkau_param_find(context(), lamps.data(), lamps.size(), &lamps_) == RKAU_OK;
+    const auto find_section = [&](std::string_view name, rkau_music_section_id& section) {
+        found = found && rkau_music_find_section(context(), fight_, name.data(), name.size(),
+                                                 &section) == RKAU_OK;
+    };
+    find_section("fill", fill_);
+    find_section("battle_awake", awake_);
+    find_section("end", end_);
+    find_section("end_to_calm", end_to_calm_);
+    find_section("calm", calm_);
     return found || fail("cannot find the music");
 }
 
@@ -202,8 +204,12 @@ void Audio::wake_fight_music() {
     play_section(fight_, awake_);
 }
 
-void Audio::end_fight_music() {
-    play_section(fight_, end_);
+void Audio::end_fight_music(bool goes_on) {
+    play_section(fight_, goes_on ? end_to_calm_ : end_);
+}
+
+void Audio::start_calm_music() {
+    play_section(fight_, calm_);
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.

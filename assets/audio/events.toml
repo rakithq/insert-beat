@@ -67,7 +67,8 @@ load = "compressed"
 bars = 1
 layers = [{ sound = "music/delay_test.ogg" }]
 
-# A fight starts with "fill" and goes on with "battle" until it ends.
+# A fight starts with "fill" and goes on with "battle" until it ends. After a won
+# fight, "end_to_calm" and "calm" play until the next one.
 # "compressed" keeps the small files in memory. So the music starts with no
 # wait, and it never waits for the disk.
 [music.fight]
@@ -81,8 +82,8 @@ load = "compressed"
 range = [0, 3]
 smoothing = 1
 
-# With no music before it, "fill" starts at once. After the end of another fight,
-# it waits for the next beat. So the beat, and the light of the ring on the
+# With no music before it, "fill" starts at once. After another fight or in the calm
+# part, it waits for the next beat. So the beat, and the light of the ring on the
 # screen, never come sooner than usual.
 [music.fight.sections.fill]
 bars = 1
@@ -131,3 +132,19 @@ curves = [{ param = "lamps", target = "volume_db", points = [[2, -96], [2.3, -24
 bars = 4
 loop = false
 layers = [{ sound = "music/end.ogg" }]
+
+# The same end, but the way of the player goes on.
+[music.fight.sections.end_to_calm]
+bars = 4
+next = "calm"
+layers = [{ sound = "music/end.ogg" }]
+
+# Between two fights. It repeats, and all its layers play, a little quieter than the
+# battle.
+[music.fight.sections.calm]
+bars = 8
+layers = [
+    { sound = "music/calm_1_ground.ogg", volume_db = -3 },
+    { sound = "music/calm_2_melody.ogg", volume_db = -3 },
+    { sound = "music/calm_3_arp.ogg", volume_db = -3 },
+]

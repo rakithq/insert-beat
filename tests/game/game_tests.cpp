@@ -25,11 +25,16 @@ TEST_CASE("a game with no assets does not start and tells the cause") {
 }
 
 TEST_CASE("only Quit ends the game") {
-    TestGame title;
+    {
+        const TestGame title;
+        REQUIRE(title.game != nullptr);
+        REQUIRE(title.update());
+        title.click("settings");
+        CHECK(!title.game->wants_quit());
+    }
+    const TestGame title;
     REQUIRE(title.game != nullptr);
     REQUIRE(title.update());
-    title.click("settings");
-    CHECK(!title.game->wants_quit());
     title.click("quit");
     CHECK(title.game->wants_quit());
     CHECK(title.update());

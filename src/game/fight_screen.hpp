@@ -7,6 +7,7 @@
 #include "rules/cards.hpp"
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
+#include "rules/way.hpp"
 
 #include <array>
 #include <cstddef>
@@ -22,12 +23,15 @@ namespace insert_beat::game {
 // enemy acts, the screen shows an older state than the rules have.
 class FightScreen final : public Screen {
   public:
-    // Shows a new fight. Gives null when the screen does not load.
-    [[nodiscard]] static std::unique_ptr<Screen>
-    create(rkui_context* ui, Audio& audio, const std::string& assets_folder, rules::Fight fight);
+    // Shows a new fight. `way` gets its result, and it must exist as long as the
+    // screen. Null: nothing comes after this fight. Gives null when the screen does
+    // not load.
+    [[nodiscard]] static std::unique_ptr<Screen> create(rkui_context* ui, Audio& audio,
+                                                        const std::string& assets_folder,
+                                                        rules::Fight fight, rules::Way* way);
 
   private:
-    FightScreen(rkui_context* ui, Audio& audio, rules::Fight fight);
+    FightScreen(rkui_context* ui, Audio& audio, rules::Fight fight, rules::Way* way);
 
     void advance(float delta_time) override;
     [[nodiscard]] std::string focus_target() const override;
@@ -112,6 +116,7 @@ class FightScreen final : public Screen {
 
     Audio* audio_;
     rules::Fight fight_;
+    rules::Way* way_;
     rules::FightState shown_;
     std::optional<std::size_t> chosen_;
     // The card that is on its way to the claw.
@@ -191,6 +196,11 @@ class FightScreen final : public Screen {
     bool enemy_takes_ = false;
     bool over_ = false;
     bool won_ = false;
+    // The player won, and the way goes on.
+    bool goes_on_ = false;
+    // The player won the last fight of the way.
+    bool game_won_ = false;
+    rules::Reward reward_;
 };
 
 } // namespace insert_beat::game

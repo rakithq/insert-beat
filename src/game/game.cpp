@@ -1,18 +1,23 @@
 #include "game/game.hpp"
 
 #include "game/audio.hpp"
+#include "game/choose_card_screen.hpp"
 #include "game/delay_test_screen.hpp"
 #include "game/fight_screen.hpp"
 #include "game/library_host.hpp"
+#include "game/prize_counter_screen.hpp"
 #include "game/screen.hpp"
 #include "game/settings.hpp"
 #include "game/settings_screen.hpp"
 #include "game/title_screen.hpp"
+#include "game/your_cards_screen.hpp"
 #include "rakit_ui.h"
 #include "rakit_ui_desktop.h"
 #include "rules/fight.hpp"
+#include "rules/way.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <format>
 #include <memory>
 #include <optional>
@@ -23,6 +28,23 @@
 #include <vector>
 
 namespace insert_beat::game {
+
+namespace {
+
+// The way after the first fight, for a program that starts there.
+rules::Way way_after_a_fight(std::uint64_t seed, const GameOptions& options) {
+    constexpr int health_after_fight = 28;
+    constexpr int overdrives = 2;
+    rules::Way way(seed, options.pack, options.pack_order);
+    rules::FightState won;
+    won.outcome = rules::Outcome::won;
+    won.player_health = health_after_fight;
+    won.overdrives = overdrives;
+    way.end_fight(won);
+    return way;
+}
+
+} // namespace
 
 std::unique_ptr<Game> Game::create(GameOptions options) {
     std::unique_ptr<Game> game(new Game(std::move(options)));
@@ -91,12 +113,22 @@ bool Game::create_ui() {
 }
 
 bool Game::open_first_screen() {
-    if (options_.start_with_fight) {
-        return open_fight();
+    if (options_.first_screen == FirstScreen::title) {
+        // With no sound the player cannot do the test. The next start asks again.
+        const bool can_test = audio_->device_delay().has_value();
+        return !options_.settings && can_test ? open_delay_test(Choice::title) : open_title();
     }
-    // With no sound the player cannot do the test. The next start asks again.
-    const bool can_test = audio_->device_delay().has_value();
-    return !options_.settings && can_test ? open_delay_test(Choice::title) : open_title();
+    if (options_.first_screen == FirstScreen::fight || options_.enemy) {
+        return open_new_game();
+    }
+    way_ = std::make_unique<rules::Way>(way_after_a_fight(options_.seed++, options_));
+    audio_->start_calm_music();
+    if (options_.first_screen == FirstScreen::prize_counter) {
+        way_->skip_new_card();
+    }
+    return options_.first_screen == FirstScreen::your_cards
+               ? open_your_cards(YourCardsScreen::Use::look, "your-cards")
+               : open_stop();
 }
 
 // Two screens can have the same names in the UI, so the old screen goes first.
@@ -106,16 +138,52 @@ bool Game::open_title() {
     return screen_ != nullptr || fail("cannot load the title screen");
 }
 
-bool Game::open_fight() {
+bool Game::open_new_game() {
+    // The old screen can use the old way.
     screen_.reset();
-    rules::Fight fight(options_.seed++, options_.pack, options_.enemy, options_.pack_order);
-    screen_ = FightScreen::create(ui(), *audio_, options_.assets_folder, std::move(fight));
+    const std::uint64_t seed = options_.seed++;
+    if (options_.enemy) {
+        return open_fight(rules::Fight(seed, options_.pack, *options_.enemy, options_.pack_order),
+                          nullptr);
+    }
+    way_ = std::make_unique<rules::Way>(seed, options_.pack, options_.pack_order);
+    return open_stop();
+}
+
+bool Game::open_stop() {
+    screen_.reset();
+    const std::string focus = std::exchange(focus_on_way_, {});
+    switch (way_->state().stop) {
+    case rules::Stop::new_card:
+        screen_ = ChooseCardScreen::create(ui(), *audio_, options_.assets_folder, *way_, focus);
+        return screen_ != nullptr || fail("cannot load the choice of a card");
+    case rules::Stop::prize_counter:
+        screen_ = PrizeCounterScreen::create(ui(), *audio_, options_.assets_folder, *way_, focus);
+        return screen_ != nullptr || fail("cannot load the prize counter");
+    case rules::Stop::fight:
+    // The screen of the fight shows the end of the game.
+    case rules::Stop::won:
+    case rules::Stop::lost:
+        break;
+    }
+    return open_fight(way_->make_fight(), way_.get());
+}
+
+bool Game::open_fight(rules::Fight fight, rules::Way* way) {
+    screen_ = FightScreen::create(ui(), *audio_, options_.assets_folder, std::move(fight), way);
     if (screen_ == nullptr) {
         return fail("cannot load the fight");
     }
     // After the files of the screen, so that they do not make the start late.
     audio_->start_fight_music();
     return true;
+}
+
+bool Game::open_your_cards(YourCardsScreen::Use use, std::string_view focus) {
+    screen_.reset();
+    focus_on_way_ = focus;
+    screen_ = YourCardsScreen::create(ui(), *audio_, options_.assets_folder, *way_, use);
+    return screen_ != nullptr || fail("cannot load the cards of the player");
 }
 
 bool Game::open_settings() {
@@ -146,8 +214,14 @@ bool Game::change_screen() {
     case Choice::none:
     case Choice::quit:
         return true;
-    case Choice::fight:
-        return open_fight();
+    case Choice::new_game:
+        return open_new_game();
+    case Choice::go_on:
+        return open_stop();
+    case Choice::your_cards:
+        return open_your_cards(YourCardsScreen::Use::look, "your-cards");
+    case Choice::take_out:
+        return open_your_cards(YourCardsScreen::Use::take_out, "take-out");
     case Choice::title:
         audio_->stop_music();
         return open_title();

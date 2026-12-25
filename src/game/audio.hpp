@@ -93,7 +93,10 @@ class Audio {
     void start_fight_music();
     // From the next bar on, the music is the one of an enemy that woke up.
     void wake_fight_music();
-    void end_fight_music();
+    // With `goes_on`, the calm music follows by itself. It plays until the next fight.
+    void end_fight_music(bool goes_on);
+    // The calm music with no fight before it.
+    void start_calm_music();
     void stop_music();
     // The number of layers over the drums, from 0 to 3.
     void set_layers(int layers);
@@ -145,6 +148,8 @@ class Audio {
     rkau_music_section_id fill_ = 0;
     rkau_music_section_id awake_ = 0;
     rkau_music_section_id end_ = 0;
+    rkau_music_section_id end_to_calm_ = 0;
+    rkau_music_section_id calm_ = 0;
     rkau_param_id lamps_ = 0;
     Settings settings_;
     std::optional<float> device_delay_;

@@ -1,6 +1,7 @@
 #include "app/input.hpp"
 #include "played_game.hpp"
 #include "rakit_test.hpp"
+#include "rules/enemies.hpp"
 #include "test_game.hpp"
 
 #include <SDL3/SDL_events.h>
@@ -195,7 +196,7 @@ void press_on_gamepad(const TestGame& game, char step) {
 
 // Starts at Play, wins the fight of seed 7, and starts a new fight at Play again.
 void win_a_fight(void (*press_step)(const TestGame& game, char step)) {
-    const TestGame game({.seed = 7});
+    const TestGame game({.seed = 7, .enemy = &insert_beat::rules::enemies::claw_machine});
     REQUIRE(game.game != nullptr);
     REQUIRE(game.update());
     press_step(game, '*');
