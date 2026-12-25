@@ -67,8 +67,9 @@ load = "compressed"
 bars = 1
 layers = [{ sound = "music/delay_test.ogg" }]
 
-# A fight starts with "fill" and goes on with "battle" until it ends. After a won
-# fight, "end_to_calm" and "calm" play until the next one.
+# A fight starts with "fill" and goes on with "battle" until it ends. In a
+# whole game, "end_to_calm" and "calm" then play until the next one. A single fight ends
+# with "end".
 # "compressed" keeps the small files in memory. So the music starts with no
 # wait, and it never waits for the disk.
 [music.fight]
@@ -139,7 +140,7 @@ bars = 4
 next = "calm"
 layers = [{ sound = "music/end.ogg" }]
 
-# Between two fights. It repeats, and all its layers play, a little quieter than the
+# Outside the fights. It repeats, and all its layers play, a little quieter than the
 # battle.
 [music.fight.sections.calm]
 bars = 8

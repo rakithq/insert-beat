@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <format>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <string>
@@ -40,6 +41,8 @@ struct TestGameOptions {
     rkau_clock clock{};
     // Nothing: this is the first start.
     std::optional<Settings> settings = Settings{};
+    // 0: there is none.
+    int best_score = 0;
     // The cards of the player in this order, for example {"laser", "remix"}. Empty:
     // the pack of a new game, mixed.
     // NOLINTNEXTLINE(readability-redundant-member-init): GCC warns without it.
@@ -52,6 +55,8 @@ struct TestGame {
     std::vector<std::string> problems;
     // The settings of each save, in order.
     std::vector<Settings> saved;
+    // The same for the best score.
+    std::vector<int> saved_best_scores;
     std::unique_ptr<Game> game;
 
     explicit TestGame(TestGameOptions test = {}) {
@@ -62,6 +67,8 @@ struct TestGame {
             test.start_with_fight ? FirstScreen::fight : FirstScreen::title);
         options.clock = test.clock;
         options.settings = test.settings;
+        options.best_score = test.best_score;
+        options.save_best_score = [this](int score) { saved_best_scores.push_back(score); };
         if (!test.cards.empty()) {
             options.pack.clear();
             options.pack_order = rules::PackOrder::written;
@@ -212,6 +219,27 @@ struct TestGame {
         button(false);
     }
 };
+
+// The two boxes have a point in common.
+[[nodiscard]] inline bool overlap(const rkui_rect& one, const rkui_rect& other) {
+    return one.x < other.x + other.width && other.x < one.x + one.width &&
+           one.y < other.y + other.height && other.y < one.y + one.height;
+}
+
+// These elements are in the picture, one below the other, and each text is in its box.
+inline void check_column(const TestGame& game, std::initializer_list<std::string_view> ids) {
+    float top = 0.0F;
+    for (const std::string_view id : ids) {
+        const rkui_element_layout layout = game.layout_of(id);
+        CHECK(layout.has_box == 1);
+        CHECK(layout.scroll_width <= layout.border_box.width + 0.5F);
+        CHECK(layout.border_box.x >= 0.0F);
+        CHECK(layout.border_box.x + layout.border_box.width <= 1280.0F);
+        CHECK(layout.border_box.y >= top);
+        top = layout.border_box.y + layout.border_box.height;
+    }
+    CHECK(top <= 720.0F);
+}
 
 // All texts of the card in this place are in the card, one below the other.
 inline void check_texts_of_card(const TestGame& game, int place) {

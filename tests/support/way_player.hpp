@@ -45,33 +45,35 @@ class WayPlayer {
         hands_.wait();
     }
 
+    // Reads the story, and starts the part that comes after it.
+    void read_story(std::string_view first_line) {
+        CHECK(game_->text_of("line-1") == first_line);
+        CHECK(game_->focus() == "go-on");
+        check_column(*game_, {"line-1", "line-2", "line-3", "go-on"});
+        // Each line has only one row.
+        CHECK(game_->box_of("line-1").height < 60.0F);
+        CHECK(game_->box_of("line-2").height < 60.0F);
+        CHECK(game_->box_of("line-3").height < 60.0F);
+        press("go-on");
+    }
+
     // Plays the fight until the choices at its end show.
     void play_fight() {
-        rules::Fight fight = way_.make_fight();
         const CarefulPlayer player(1.0);
-        check_fight(fight.state());
-        while (fight.state().outcome == rules::Outcome::open) {
-            const std::optional<std::size_t> place = player.choose(fight.state());
-            if (place) {
-                press_twice(std::format("card-{}", *place));
-                fight.play(*place, true);
-            } else {
-                press("end-turn");
-                fight.end_turn();
-                wait_until([&] { return game_->count(".card") > 0 && can_play(); });
-            }
-            if (fight.state().outcome == rules::Outcome::open) {
-                check_fight(fight.state());
-            }
-        }
-        wait_until([&] { return game_->shows("result"); });
-        CHECK(fight.state().outcome == rules::Outcome::won);
-        reward_ = way_.end_fight(fight.state()).value_or(rules::Reward{});
-        // The health has the reward already, and nothing tells the next action of the enemy.
-        CHECK(game_->text_of("player-health") ==
-              std::format("{} / {}", state().health, rules::most_health));
-        CHECK(game_->count(".next") == 0);
-        CHECK(!game_->shows("arrows-help"));
+        play_fight_with([&](const rules::FightState& fight) { return player.choose(fight); });
+        CHECK(game_->text_of("won") == "You win");
+    }
+
+    // Plays no card, so the player loses.
+    void lose_fight() {
+        play_fight_with([](const rules::FightState&) { return std::nullopt; });
+        CHECK(game_->text_of("lost") == "You lose");
+    }
+
+    void try_again() {
+        CHECK(game_->focus() == "continue");
+        press("continue");
+        CHECK(way_.try_again());
     }
 
     [[nodiscard]] const rules::Reward& reward() const noexcept { return reward_; }
@@ -114,6 +116,42 @@ class WayPlayer {
     void check_counter() const { check_player("health-now"); }
 
   private:
+    template <class Choose> void play_fight_with(const Choose& choose) {
+        rules::Fight fight = way_.make_fight();
+        CHECK(game_->text_of("enemy-health") ==
+              std::format("{0} / {0}", fight.state().enemy_health));
+        check_fight(fight.state());
+        while (fight.state().outcome == rules::Outcome::open) {
+            const std::optional<std::size_t> place = choose(fight.state());
+            if (place) {
+                press_twice(std::format("card-{}", *place));
+                fight.play(*place, true);
+            } else {
+                press("end-turn");
+                fight.end_turn();
+                wait_until([&] {
+                    return game_->shows("result") || (game_->count(".card") > 0 && can_play());
+                });
+            }
+            if (fight.state().outcome == rules::Outcome::open) {
+                check_fight(fight.state());
+            }
+        }
+        wait_until([&] { return game_->shows("result"); });
+        reward_ = way_.end_fight(fight.state()).value_or(rules::Reward{});
+        // The health has the reward already, and nothing tells the next action of the enemy.
+        CHECK(game_->text_of("player-health") ==
+              std::format("{} / {}",
+                          fight.state().outcome == rules::Outcome::won ? state().health : 0,
+                          rules::most_health));
+        CHECK(game_->count(".next") == 0);
+        CHECK(!game_->shows("arrows-help"));
+        // All fights of a way go on.
+        CHECK(game_->focus() == "go-on");
+        CHECK(!game_->shows("play-again"));
+        CHECK(!game_->shows("to-title"));
+    }
+
     void press_twice(std::string_view id) {
         press(id);
         press(id);
@@ -150,13 +188,17 @@ class WayPlayer {
     rules::Reward reward_;
 };
 
-// The three fights and all that comes between them. Buys each prize that the tokens are
-// enough for.
+// A new game from its first story to the end screen. The player loses the second fight
+// once, and buys each prize that the tokens are enough for.
 inline void play_whole_game(const TestGame& game, WayPlayer& player) {
+    player.read_story("Two in the morning. You clean the arcade, as always.");
     for (int fight = 1; fight <= 2; ++fight) {
+        if (fight == 2) {
+            player.lose_fight();
+            player.press("go-on");
+            player.try_again();
+        }
         player.play_fight();
-        CHECK(game.text_of("won") == "You win");
-        CHECK(game.focus() == "go-on");
         player.press("go-on");
         player.take_new_card(1);
         player.check_counter();
@@ -170,10 +212,16 @@ inline void play_whole_game(const TestGame& game, WayPlayer& player) {
         const std::size_t cards = player.state().pack.size();
         CHECK(std::cmp_equal(cards, 10 + fight));
         player.leave_counter();
+        player.read_story(fight == 1 ? "The claw machine gives you a toy and is quiet again."
+                                     : "The dance machine takes a bow and turns its lights off.");
     }
     player.play_fight();
     CHECK(player.state().stop == rules::Stop::won);
-    CHECK(game.shows("all-won"));
+    CHECK(!game.shows("got-tokens"));
+    player.press("go-on");
+    player.read_story("The hall is quiet, and the floor is almost clean.");
+    CHECK(game.text_of("total") == std::to_string(player.state().score.total()));
+    CHECK(game.text_of("points-continues") == "-500");
     CHECK(game.focus() == "play-again");
     CHECK(game.problems.empty());
 }

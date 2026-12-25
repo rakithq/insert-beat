@@ -196,10 +196,10 @@ class FightScreen final : public Screen {
     bool enemy_takes_ = false;
     bool over_ = false;
     bool won_ = false;
-    // The player won, and the way goes on.
-    bool goes_on_ = false;
-    // The player won the last fight of the way.
-    bool game_won_ = false;
+    // The fight is a part of the way, so another screen comes after each result.
+    bool goes_on_;
+    // The player won, and gets something for the next fight.
+    bool gets_reward_ = false;
     rules::Reward reward_;
 };
 

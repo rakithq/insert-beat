@@ -1,6 +1,6 @@
 # The program: the window, the input, the GPU and the audio device. The parts
 # that a test can use with no window are in their own library.
-add_library(insert_beat_input STATIC input.cpp options.cpp settings_file.cpp)
+add_library(insert_beat_input STATIC input.cpp options.cpp saved_files.cpp)
 target_include_directories(insert_beat_input PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(insert_beat_input PUBLIC insert_beat_game SDL3::SDL3)
 

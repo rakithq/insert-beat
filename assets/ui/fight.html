@@ -160,8 +160,7 @@
     <div id="result" class="result" data-if="over">
       <p id="won" class="sign" data-if="won" data-l10n="fight.won"></p>
       <p id="lost" class="sign" data-if="!won" data-l10n="fight.lost"></p>
-      <p id="all-won" data-if="game_won" data-l10n="fight.all_won"></p>
-      <div class="got" data-if="goes_on">
+      <div class="got" data-if="gets_reward">
         <p id="got-health">{{text('fight.got_health', got_health)}}</p>
         <p id="got-tokens">{{text('fight.got_tokens', got_tokens)}}</p>
         <p id="got-overdrive-tokens" data-if="got_overdrive_tokens > 0">{{text('fight.got_overdrive_tokens', got_overdrive_tokens)}}</p>

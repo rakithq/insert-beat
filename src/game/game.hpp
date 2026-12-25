@@ -33,12 +33,20 @@ constexpr std::uint32_t default_channel_count = 2;
 // The screen at the start of the program.
 enum class FirstScreen : std::uint8_t {
     title,
+    // With this one, no game tells the story.
     fight,
-    // These three show the way after a won fight: the player has 38 health and 17
-    // tokens. They need a way, so an enemy in GameOptions changes them to a fight.
+    // These show a place on the way through a game. They need a way, so an enemy in
+    // GameOptions changes them to a fight. First three after a won fight: the player has
+    // 38 health and 17 tokens.
     choose_card,
     prize_counter,
     your_cards,
+    // After a lost fight against the dance machine.
+    try_again,
+    // The end of a won game.
+    end,
+    // The start of a new game.
+    story,
 };
 
 struct GameOptions {
@@ -67,6 +75,10 @@ struct GameOptions {
     std::optional<Settings> settings;
     // Saves the settings after each change. It can be empty.
     ChangeSettings save_settings;
+    // The saved best score. 0: there is none.
+    int best_score = 0;
+    // Saves each new best score. It can be empty.
+    std::function<void(int score)> save_best_score;
     // Gets each problem, for example a warning about an asset.
     std::function<void(std::string_view)> log;
 };
@@ -131,8 +143,12 @@ class Game {
     [[nodiscard]] bool open_first_screen();
     [[nodiscard]] bool open_title();
     [[nodiscard]] bool open_new_game();
-    // The screen of the place on the way where the player is.
+    // Opens the place on the way where the player is. A new part of the game starts with
+    // its story.
     [[nodiscard]] bool open_stop();
+    [[nodiscard]] bool open_story();
+    // The same place with no story.
+    [[nodiscard]] bool open_stop_after_story();
     [[nodiscard]] bool open_fight(rules::Fight fight, rules::Way* way);
     // `focus` is the id of the button that gets the focus when the player comes back.
     [[nodiscard]] bool open_your_cards(YourCardsScreen::Use use, std::string_view focus);
@@ -142,6 +158,8 @@ class Game {
     // Opens the screen that the player chose.
     [[nodiscard]] bool change_screen();
     [[nodiscard]] ChangeSettings change_settings();
+    // The player won the game.
+    void keep_best_score();
     [[nodiscard]] bool fail(std::string_view problem) const;
 
     // The user data of each callback is the game.
@@ -163,6 +181,8 @@ class Game {
     // Nothing before the first game, and when each game is only one fight. The screen
     // uses it, so the screen goes first.
     std::unique_ptr<rules::Way> way_;
+    // The last won game made the best score.
+    bool new_best_score_ = false;
     // The id of the element that gets the focus on the next screen of the way. Empty: the
     // screen decides.
     std::string focus_on_way_;

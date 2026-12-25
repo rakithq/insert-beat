@@ -2,7 +2,7 @@
 
 #include "app/log.hpp"
 #include "app/options.hpp"
-#include "app/settings_file.hpp"
+#include "app/saved_files.hpp"
 #include "game/game.hpp"
 #include "game/settings.hpp"
 #include "rakit_audio.h"
@@ -15,6 +15,7 @@
 #include <SDL3/SDL_stdinc.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -30,23 +31,32 @@ Uint64 random_seed() {
     return (high << half) | SDL_rand_bits();
 }
 
-// Gives the game the settings of the last start, and a place to save them.
-void set_up_settings(game::GameOptions& game_options, const Options& options) {
+// Gives the game the settings and the best score of the last start, and a place to save
+// them.
+void set_up_saved_files(game::GameOptions& game_options, const Options& options) {
     if (!keeps_settings(options)) {
         game_options.settings = game::Settings{};
         return;
     }
-    const std::string file = find_settings_file();
-    if (file.empty()) {
+    const std::optional<SavedFiles> files = find_saved_files();
+    if (!files) {
         fail("cannot find the folder of the settings");
         return;
     }
-    game_options.settings = load_settings(file);
-    game_options.save_settings = [file](const game::Settings& settings) {
+    game_options.settings = load_settings(files->settings);
+    game_options.best_score = load_best_score(files->best_score);
+    game_options.save_settings = [file = files->settings](const game::Settings& settings) {
         if (!save_settings(file, settings)) {
             fail("cannot save the settings");
         }
     };
+    if (keeps_best_score(options)) {
+        game_options.save_best_score = [file = files->best_score](int score) {
+            if (!save_best_score(file, score)) {
+                fail("cannot save the best score");
+            }
+        };
+    }
 }
 
 } // namespace
@@ -70,7 +80,7 @@ std::unique_ptr<game::Game> create_game(rkui_sdl3_gpu_renderer* renderer, Uint32
     }
     game_options.enemy = options.enemy;
     game_options.log = [](std::string_view problem) { write_log(std::string(problem)); };
-    set_up_settings(game_options, options);
+    set_up_saved_files(game_options, options);
     // SDL gives each event a time of this clock.
     if (rkau_sdl3_get_clock(&game_options.clock) != RKAU_OK) {
         fail("cannot get the clock of the audio");

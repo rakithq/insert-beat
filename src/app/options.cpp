@@ -1,37 +1,28 @@
 #include "app/options.hpp"
 
 #include "game/game.hpp"
+#include "game/read_number.hpp"
 #include "rules/cards.hpp"
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <format>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 
 namespace insert_beat::app {
 
 namespace {
 
-// Reads a whole number that is the full text.
-template <class Number> std::optional<Number> read_number(std::string_view text) {
-    Number number{};
-    const char* const begin = std::to_address(text.begin());
-    const char* const end = begin + text.size();
-    const std::from_chars_result result = std::from_chars(begin, end, number);
-    return result.ec == std::errc{} && result.ptr == end ? std::optional(number) : std::nullopt;
-}
+using game::read_number;
 
 // The names of all cards or of all enemies.
 template <class Table> std::string names_of(const Table& table) {
@@ -89,6 +80,9 @@ constexpr std::array screens{
     ScreenName{.id = "choose_card", .screen = game::FirstScreen::choose_card},
     ScreenName{.id = "prize_counter", .screen = game::FirstScreen::prize_counter},
     ScreenName{.id = "your_cards", .screen = game::FirstScreen::your_cards},
+    ScreenName{.id = "continue", .screen = game::FirstScreen::try_again},
+    ScreenName{.id = "end", .screen = game::FirstScreen::end},
+    ScreenName{.id = "story", .screen = game::FirstScreen::story},
 };
 
 // Reads the name of a screen. Gives the text of the problem, or an empty text.
@@ -162,8 +156,8 @@ std::expected<Options, std::string> read_options(std::span<const char* const> ar
         return std::unexpected(std::string());
     }
     if (options.first_screen != game::FirstScreen::title && (starts_with_fight || options.enemy)) {
-        return std::unexpected(std::string("--screen shows a screen between two fights, so it "
-                                           "does not work with --fight or --enemy"));
+        return std::unexpected(std::string("--screen shows a screen of a whole game, so it does "
+                                           "not work with --fight or --enemy"));
     }
     if (starts_with_fight) {
         options.first_screen = game::FirstScreen::fight;
@@ -173,6 +167,12 @@ std::expected<Options, std::string> read_options(std::span<const char* const> ar
 
 bool keeps_settings(const Options& options) noexcept {
     return options.frames == 0 && options.screenshot.empty();
+}
+
+bool keeps_best_score(const Options& options) noexcept {
+    const bool normal_start = options.first_screen == game::FirstScreen::title ||
+                              options.first_screen == game::FirstScreen::fight;
+    return keeps_settings(options) && normal_start && options.pack.empty() && !options.enemy;
 }
 
 } // namespace insert_beat::app

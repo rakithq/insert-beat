@@ -1,4 +1,4 @@
-#include "app/settings_file.hpp"
+#include "app/saved_files.hpp"
 #include "game/settings.hpp"
 #include "rakit_test.hpp"
 
@@ -12,7 +12,9 @@
 #include <string>
 #include <string_view>
 
+using insert_beat::app::load_best_score;
 using insert_beat::app::load_settings;
+using insert_beat::app::save_best_score;
 using insert_beat::app::save_settings;
 using insert_beat::game::BeatLevel;
 using insert_beat::game::Settings;
@@ -90,4 +92,20 @@ TEST_CASE("a save that fails keeps the old settings") {
     CHECK(!save_settings(utf8(file), {.delay_correction = 8}));
     CHECK(load_settings(utf8(file)) == old);
     CHECK(!save_settings(utf8(folder / "no such folder" / "settings.txt"), old));
+}
+
+TEST_CASE("the best score has its own file with the same care") {
+    const fs::path folder = make_folder("best-score");
+    const fs::path file = folder / "best_score.txt";
+    CHECK(load_best_score(utf8(file)) == 0);
+    CHECK(save_best_score(utf8(file), 4550));
+    CHECK(save_best_score(utf8(file), 5000));
+    CHECK(load_best_score(utf8(file)) == 5000);
+    CHECK(std::distance(fs::directory_iterator(folder), fs::directory_iterator()) == 1);
+    // A save that fails keeps the old one.
+    fs::create_directories(folder / "best_score.txt.new" / "in the way");
+    CHECK(!save_best_score(utf8(file), 6000));
+    CHECK(load_best_score(utf8(file)) == 5000);
+    write(file, "best_score = 7\n" + std::string(std::size_t{1} << 20U, '\n'));
+    CHECK(load_best_score(utf8(file)) == 0);
 }

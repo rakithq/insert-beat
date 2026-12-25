@@ -79,6 +79,8 @@ TEST_CASE("the game uses the new beat level in the next fight") {
     REQUIRE(game.update());
     game.click("play");
     REQUIRE(game.update());
+    game.click("go-on");
+    REQUIRE(game.update());
     game.click("card-0");
     REQUIRE(game.update());
     game.click("card-0");

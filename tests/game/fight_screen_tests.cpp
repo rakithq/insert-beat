@@ -19,6 +19,9 @@ TEST_CASE("Play opens a fight that shows its state and the next action") {
     REQUIRE(game.update());
     game.click("play");
     REQUIRE(game.update());
+    // The story comes first.
+    game.click("go-on");
+    REQUIRE(game.update());
     REQUIRE(game.shows("end-turn"));
     CHECK(game.text_of("player-health") == "50 / 50");
     CHECK(game.text_of("enemy-health") == "50 / 50");
@@ -408,10 +411,13 @@ TEST_CASE("with no energy left, the focus finds Metronome") {
     CHECK(game.focus() == "end-turn");
 }
 
-TEST_CASE("Enter on Play opens the fight and presses nothing in it") {
+TEST_CASE("Enter opens the story and then the fight, and presses nothing in it") {
     TestGame game({.seed = 7});
     REQUIRE(game.game != nullptr);
     REQUIRE(game.update());
+    accept(game);
+    REQUIRE(game.update());
+    CHECK(game.shows("line-1"));
     accept(game);
     REQUIRE(game.update());
     CHECK(game.focus() == "card-0");
@@ -560,7 +566,7 @@ TEST_CASE("the player loses when the health is gone") {
     CHECK(game.text_of("lost") == "You lose");
     CHECK(!game.shows("won"));
     CHECK(game.count(".card") == 0);
-    CHECK(game.focus() == "play-again");
+    CHECK(game.focus() == "go-on");
     CHECK(game.problems.empty());
 }
 

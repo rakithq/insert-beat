@@ -215,7 +215,7 @@ std::unique_ptr<Screen> FightScreen::create(rkui_context* ui, Audio& audio,
 FightScreen::FightScreen(rkui_context* ui, Audio& audio, rules::Fight fight, rules::Way* way)
     : Screen(ui, "fight"), audio_(&audio), fight_(std::move(fight)), way_(way),
       shown_(fight_.state()), most_enemy_health_(shown_.enemy_health),
-      has_arrows_(fight_.enemy().lights_two_beats) {
+      has_arrows_(fight_.enemy().lights_two_beats), goes_on_(way != nullptr) {
     bind_values();
     bind_lists();
     add_functions();
@@ -256,7 +256,7 @@ void FightScreen::bind_values() {
     bind("over", &over_);
     bind("won", &won_);
     bind("goes_on", &goes_on_);
-    bind("game_won", &game_won_);
+    bind("gets_reward", &gets_reward_);
     bind("got_health", &reward_.health);
     bind("got_tokens", &reward_.tokens);
     bind("got_overdrive_tokens", &reward_.overdrive_tokens);
@@ -583,8 +583,7 @@ void FightScreen::go_to(Step step, float time) noexcept {
 void FightScreen::end_the_fight(float time) {
     if (way_ != nullptr) {
         reward_ = way_->end_fight(fight_.state()).value_or(rules::Reward{});
-        goes_on_ = way_->state().stop == rules::Stop::new_card;
-        game_won_ = way_->state().stop == rules::Stop::won;
+        gets_reward_ = way_->state().stop == rules::Stop::new_card;
     }
     audio_->end_fight_music(goes_on_);
     go_to(Step::ends, time);

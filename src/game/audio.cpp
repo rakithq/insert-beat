@@ -209,7 +209,13 @@ void Audio::end_fight_music(bool goes_on) {
 }
 
 void Audio::start_calm_music() {
-    play_section(fight_, calm_);
+    const std::optional<rkau_music_beat> beat = beat_at(now());
+    const auto is_calm = [this](rkau_music_section_id section) {
+        return section == calm_ || section == end_to_calm_;
+    };
+    if (!beat || !(is_calm(beat->section) || is_calm(beat->next_section))) {
+        play_section(fight_, calm_);
+    }
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.

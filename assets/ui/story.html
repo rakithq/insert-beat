@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="parts.css">
+</head>
+<body data-on-back="go_on()">
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="stage" data-model="story">
+    <div class="story">
+      <div class="pack-of-cards"><div class="one"></div><div class="two"></div><div class="three"><div class="note"></div></div></div>
+      <div class="lines">
+        <p id="line-1" data-l10n="story.{{part}}.1"></p>
+        <p id="line-2" data-l10n="story.{{part}}.2"></p>
+        <p id="line-3" data-l10n="story.{{part}}.3"></p>
+      </div>
+      <button id="go-on" data-l10n="story.go_on" data-on-click="go_on()"></button>
+    </div>
+  </div>
+</body>
+</html>

@@ -9,12 +9,15 @@
 
 namespace insert_beat::game {
 
-std::unique_ptr<Screen> TitleScreen::create(rkui_context* ui, const std::string& assets_folder) {
-    std::unique_ptr<TitleScreen> screen(new TitleScreen(ui));
+std::unique_ptr<Screen> TitleScreen::create(rkui_context* ui, const std::string& assets_folder,
+                                            int best_score) {
+    std::unique_ptr<TitleScreen> screen(new TitleScreen(ui, best_score));
     return screen->load(assets_folder + "ui/title.html") ? std::move(screen) : nullptr;
 }
 
-TitleScreen::TitleScreen(rkui_context* ui) : Screen(ui, "title") {
+TitleScreen::TitleScreen(rkui_context* ui, int best_score)
+    : Screen(ui, "title"), best_score_(best_score) {
+    bind("best_score", &best_score_);
     add_function(
         "play",
         [](void* screen, const rkui_call* /*call*/) {

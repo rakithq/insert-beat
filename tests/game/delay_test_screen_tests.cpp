@@ -2,6 +2,7 @@
 #include "played_game.hpp"
 #include "rakit_test.hpp"
 #include "rakit_ui.h"
+#include "rules/enemies.hpp"
 #include "test_game.hpp"
 
 #include <array>
@@ -113,9 +114,11 @@ TEST_CASE("the first start asks for the test, and after it the beat is the one o
     play.listen_from_now();
     play.press_at(play.now(), "play");
     play.skip(0.6);
+    play.press_at(play.now(), "go-on");
+    play.skip(1.2);
     CHECK(play.section() == "fill");
-    play.press_at(play.beat(2.0), "card-0");
-    play.press_at(play.beat(4.0), "card-0");
+    play.press_at(play.next_beat() + 1.0, "card-0");
+    play.press_at(play.next_beat() + 0.5, "card-0");
     CHECK(play.game.text_of("verdict") == "On the beat!");
     CHECK(play.game.problems.empty());
 }
@@ -377,7 +380,7 @@ TEST_CASE("with no sound the test counts nothing, says so, and the player can le
 }
 
 TEST_CASE("the music changes from a fight to the test and to a fight again") {
-    PlayedGame play({.output_delay = 0.03});
+    PlayedGame play({.output_delay = 0.03, .enemy = &insert_beat::rules::enemies::claw_machine});
     play.skip(1.0);
     for (int turns = 0; turns < 8 && !play.game.shows("lost"); ++turns) {
         play.press_at(play.now(), "end-turn");
