@@ -11,6 +11,7 @@
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 #include "rules/random.hpp"
+#include "rules/score.hpp"
 #include "rules/way.hpp"
 #include "simulated_players.hpp"
 
@@ -31,6 +32,7 @@ using insert_beat::rules::FightState;
 using insert_beat::rules::Outcome;
 using insert_beat::rules::PackRow;
 using insert_beat::rules::Random;
+using insert_beat::rules::ScorePart;
 using insert_beat::rules::Stop;
 using insert_beat::rules::Way;
 using insert_beat::test::best_cards;
@@ -486,5 +488,124 @@ TEST_CASE("tables: no new card is a trap in a whole game") {
         std::printf("| %-22s | %5.1f%% | %5.1f%% |\n", card->id, won.front(), won.back());
         CHECK(won.front() >= 80.0 - (2.0 * percent_of_chance));
         CHECK(won.back() >= 95.0 - (2.0 * percent_of_chance));
+    }
+}
+
+// Whole games in which the player always continues after a lost fight.
+
+namespace {
+
+// Always plays the first card that it can pay, as a player who only presses Enter.
+class FirstCardPlayer {
+  public:
+    explicit FirstCardPlayer(double /*chance*/) {}
+
+    [[nodiscard]] static std::optional<std::size_t> choose(const FightState& state) {
+        return first_choice(state);
+    }
+};
+
+// The averages of many games of one kind of player.
+struct Continued {
+    // Games that reach the end screen, and the ones of them with no lost fight.
+    double ended_percent = 0.0;
+    double at_once_percent = 0.0;
+    double continues = 0.0;
+    double score = 0.0;
+    // The highest number in one game, and in one fight.
+    int most_continues = 0;
+    int most_in_a_fight = 0;
+};
+
+// One game. Gives true when the player reaches the end.
+template <typename Player>
+bool play_to_the_end(Way& way, std::uint64_t seed, int percent, Between between, Continued& sum) {
+    // With 10% of the health of an enemy, nobody needs so many fights.
+    constexpr int most_fights = 100;
+    Random any(seed);
+    for (int fights = 0; fights < most_fights; ++fights) {
+        Fight fight = way.make_fight();
+        // The first try is the same as in a game with no second one.
+        const auto continues = static_cast<std::uint64_t>(way.state().continues);
+        const std::uint64_t press_seed = (seed * enemies::all.size()) + way.state().fight;
+        play_fight<Player>(fight, press_seed + (continues << 32U), percent);
+        if (!way.end_fight(fight.state())) {
+            // It goes on and on.
+            return false;
+        }
+        if (way.state().stop == Stop::won) {
+            return true;
+        }
+        if (way.try_again()) {
+            sum.most_in_a_fight = std::max(sum.most_in_a_fight, way.state().continues);
+        } else {
+            go_to_next_fight(way, between, any);
+        }
+    }
+    return false;
+}
+
+template <typename Player>
+std::array<Continued, hit_percents.size()> play_with_continue(const char* name, Between between) {
+    std::array<Continued, hit_percents.size()> row;
+    const double part = 100.0 / static_cast<double>(way_count);
+    for (std::size_t kind = 0; kind < row.size(); ++kind) {
+        Continued& result = row.at(kind);
+        for (std::uint64_t seed = 0; seed < way_count; ++seed) {
+            Way way(seed);
+            const bool ended =
+                play_to_the_end<Player>(way, seed, hit_percents.at(kind), between, result);
+            const int continues = way.state().score.count(ScorePart::continues);
+            result.ended_percent += ended ? part : 0.0;
+            result.at_once_percent += ended && continues == 0 ? part : 0.0;
+            result.continues += continues * part / 100.0;
+            result.score += way.state().score.total() * part / 100.0;
+            result.most_continues = std::max(result.most_continues, continues);
+        }
+    }
+    std::printf("| %-26s |", name);
+    for (const Continued& result : row) {
+        std::printf(" %5.1f%% %5.1f%% %4.2f %2d (%d) %4.0f |", result.ended_percent,
+                    result.at_once_percent, result.continues, result.most_continues,
+                    result.most_in_a_fight, result.score);
+    }
+    std::printf("\n");
+    return row;
+}
+
+} // namespace
+
+TEST_CASE("tables: with \"Continue?\", each game reaches the end") {
+    std::printf("\nWhole games with \"Continue?\". In each box: reached the end, with no lost "
+                "fight, continues, most in a game (in a fight), score.\n| %-26s |",
+                "Player");
+    for (const int percent : hit_percents) {
+        std::printf(" %2d%% on the beat                  |", percent);
+    }
+    std::printf("\n");
+    const auto careful = play_with_continue<CarefulPlayer>("careful", Between::prize_counter);
+    const auto careless = play_with_continue<CarelessPlayer>("careless", Between::prize_counter);
+    const std::array weak{
+        play_with_continue<CarelessPlayer>("careless, no prize counter", Between::best_card),
+        play_with_continue<CarelessPlayer>("careless, no new card", Between::nothing),
+        play_with_continue<FirstCardPlayer>("first card", Between::prize_counter),
+        play_with_continue<FirstCardPlayer>("first card, no new card", Between::nothing),
+    };
+    const auto check_end = [](const auto& row) {
+        for (const Continued& result : row) {
+            CHECK(result.ended_percent > 99.999);
+        }
+        // The beat helps here too.
+        for (std::size_t kind = 1; kind < row.size(); ++kind) {
+            CHECK(row.at(kind).score > row.at(kind - 1).score);
+            CHECK(row.at(kind).continues <= row.at(kind - 1).continues);
+        }
+    };
+    check_end(careful);
+    check_end(careless);
+    std::ranges::for_each(weak, check_end);
+    // Care gives more points than a second try.
+    for (std::size_t kind = 0; kind < careful.size(); ++kind) {
+        CHECK(careful.at(kind).score > careless.at(kind).score);
     }
 }
