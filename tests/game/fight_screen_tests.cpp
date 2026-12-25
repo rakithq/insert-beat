@@ -151,15 +151,15 @@ TEST_CASE("the enemy acts in steps after End turn, and then the player has a new
     CHECK(game.count(".card") == 0);
     CHECK(game.text_of("player-health") == "50 / 50");
     CHECK(game.text_of("next") == "Next: 7 damage");
-    CHECK(game.count(".machine.hits") == 0);
+    CHECK(game.count(".machine.jumps") == 0);
     wait(game, 0.6F);
-    CHECK(game.count(".machine.hits") == 1);
+    CHECK(game.count(".machine.jumps") == 1);
     CHECK(game.text_of("player-health") == "48 / 50");
     CHECK(game.text_of("block") == "0");
     CHECK(game.text_of("next") == "Next: 7 damage");
     CHECK(game.count(".card") == 0);
     wait(game, 0.6F);
-    CHECK(game.count(".machine.hits") == 0);
+    CHECK(game.count(".machine.jumps") == 0);
     CHECK(game.count(".card") == 5);
     CHECK(game.count(".light.on") == 3);
     CHECK(game.text_of("next") == "Next: 5 damage");
@@ -245,12 +245,12 @@ TEST_CASE("a number shows each hit for a short time") {
     wait(game, 1.5F);
     CHECK(!game.shows("enemy-hit-0"));
     CHECK(!game.shows("enemy-hit-1"));
-    CHECK(!game.shows("player-hit"));
+    CHECK(!game.shows("player-hit-0"));
     game.click("end-turn");
     wait(game, 0.6F);
-    CHECK(game.text_of("player-hit") == "-7");
+    CHECK(game.text_of("player-hit-0") == "-7");
     wait(game, 1.5F);
-    CHECK(!game.shows("player-hit"));
+    CHECK(!game.shows("player-hit-0"));
 }
 
 TEST_CASE("End turn also puts the chosen card down") {
@@ -279,7 +279,7 @@ TEST_CASE("the number of a hit also shows after a very long frame") {
     game.click("end-turn");
     REQUIRE(game.game->update(1280.0F, 720.0F, 3.0F));
     CHECK(game.text_of("player-health") == "43 / 50");
-    CHECK(game.text_of("player-hit") == "-7");
+    CHECK(game.text_of("player-hit-0") == "-7");
 }
 
 TEST_CASE("the bars get shorter with the health") {
@@ -306,8 +306,8 @@ TEST_CASE("a hit that the block stopped shows that it was blocked") {
     CHECK(!game.shows("enemy-hit-0"));
     game.click("end-turn");
     wait(game, 0.6F);
-    CHECK(game.text_of("player-blocked") == "Blocked");
-    CHECK(!game.shows("player-hit"));
+    CHECK(game.text_of("player-blocked-0") == "Blocked");
+    CHECK(!game.shows("player-hit-0"));
     CHECK(game.text_of("player-health") == "50 / 50");
 }
 

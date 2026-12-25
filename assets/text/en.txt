@@ -42,13 +42,18 @@ fight.block = Block
 fight.cards_left = Cards left
 fight.end_turn = End turn
 fight.next_damage = Next: {} damage
+fight.next_damage_times = Next: {} damage × {}
 fight.next_block = Next: block {}
 fight.next_grab = and it takes one of your cards
 fight.held = In the claw:
+fight.arrows_help = Only the lit arrows count
+fight.wakes = It wakes up!
+fight.asleep = Zzz
 fight.overdrive_lamps = Overdrive
 fight.bonus = On the beat
 fight.on_beat = On the beat!
 fight.missed = Missed
+fight.dark_beat = Dark arrow
 fight.overdrive = Overdrive!
 fight.hit = -{}
 fight.blocked = Blocked
@@ -59,6 +64,8 @@ fight.play_again = Play again
 fight.to_title = Back to the title
 
 enemy.claw_machine = Claw machine
+enemy.dance_machine = Dance machine
+enemy.oldest_machine = The oldest machine
 
 card.quick_jab.name = Quick jab
 card.quick_jab.effect = {} damage

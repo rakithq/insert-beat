@@ -314,11 +314,11 @@ TEST_CASE("the hit of the enemy lands on a beat, with its sound") {
         const double press = play.now();
         play.run(0.4);
         CHECK(play.game.text_of("player-health") == "50 / 50");
-        const std::optional<double> shown = time_of(play, "player-hit");
+        const std::optional<double> shown = time_of(play, "player-hit-0");
         REQUIRE(shown.has_value());
         CHECK(play.game.playing("enemy_hit") == 1);
         CHECK(play.game.text_of("player-health") == "43 / 50");
-        CHECK(play.game.count(".machine.hits") == 1);
+        CHECK(play.game.count(".machine.jumps") == 1);
         const double beats = (*shown - play.first_beat()) / PlayedGame::seconds_in_a_beat;
         CHECK((beats - std::floor(beats + 0.01)) * PlayedGame::seconds_in_a_beat <=
               PlayedGame::frame_seconds + 0.004);

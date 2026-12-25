@@ -34,7 +34,7 @@ if(INSERT_BEAT_BUILD_GAME)
     insert_beat_add_test(insert_beat_game_tests
         PARTS 4
         SOURCES game/beat_tests.cpp game/card_screen_tests.cpp game/delay_test_screen_tests.cpp
-                game/fight_screen_tests.cpp game/game_tests.cpp
+                game/enemy_screen_tests.cpp game/fight_screen_tests.cpp game/game_tests.cpp
                 game/settings_screen_tests.cpp game/settings_tests.cpp
                 game/sound_delay_tests.cpp game/texts_tests.cpp
         LIBRARIES insert_beat_game)

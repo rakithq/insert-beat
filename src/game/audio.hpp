@@ -4,7 +4,9 @@
 #include "game/settings.hpp"
 #include "rakit_audio.h"
 #include "rakit_audio_desktop.h"
+#include "rules/fight.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -61,18 +63,36 @@ class Audio {
     // The seconds from the nearest beat to that press. Less than 0: it came before
     // the beat. Nothing: no music plays.
     [[nodiscard]] std::optional<double> press_from_beat() const;
-    // True when that press is as near to a beat as the beat level asks. With no
-    // music there is no beat, but the level "always" needs none.
-    [[nodiscard]] bool pressed_on_beat() const;
+    enum class Press : std::uint8_t {
+        // Not near a beat, or no music plays.
+        missed,
+        // Near a beat that is not lit.
+        on_dark_beat,
+        on_beat,
+    };
+    // Tells if that press is as near to a lit beat as the beat level asks. The level
+    // "always" needs no beat, so each press is on the beat, also with no music.
+    [[nodiscard]] Press press_on(const rules::LitBeats& lit_beats) const;
+    // True when the player must press near a beat.
+    [[nodiscard]] bool needs_beat() const noexcept {
+        return settings_.beat_level != BeatLevel::always;
+    }
 
-    // The part of the beat that is over when the player sees this frame, from 0
-    // to 1. Nothing: no music plays.
-    [[nodiscard]] std::optional<float> beat_fraction() const;
+    struct Beat {
+        // The place in the bar, from 0.
+        std::size_t place = 0;
+        // The part of the beat that is over, from 0 to 1.
+        float fraction = 0.0F;
+    };
+    // The beat when the player sees this frame. Nothing: no music plays.
+    [[nodiscard]] std::optional<Beat> beat() const;
 
     // The click of the sound delay test repeats until stop_music.
     void start_delay_test_music();
     // The music of a fight goes on by itself from its start to its end.
     void start_fight_music();
+    // From the next bar on, the music is the one of an enemy that woke up.
+    void wake_fight_music();
     void end_fight_music();
     void stop_music();
     // The number of layers over the drums, from 0 to 3.
@@ -123,6 +143,7 @@ class Audio {
     rkau_music_id delay_test_ = 0;
     rkau_music_id fight_ = 0;
     rkau_music_section_id fill_ = 0;
+    rkau_music_section_id awake_ = 0;
     rkau_music_section_id end_ = 0;
     rkau_param_id lamps_ = 0;
     Settings settings_;

@@ -5,9 +5,11 @@
 #include "game/sound_delay.hpp"
 #include "rakit_audio.h"
 #include "rakit_audio_desktop.h"
+#include "rules/fight.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <format>
 #include <memory>
@@ -93,12 +95,15 @@ bool Audio::find_music() {
     constexpr std::string_view delay_test = "delay_test";
     constexpr std::string_view fight = "fight";
     constexpr std::string_view fill = "fill";
+    constexpr std::string_view awake = "battle_awake";
     constexpr std::string_view end = "end";
     constexpr std::string_view lamps = "lamps";
     const bool found =
         rkau_music_find(context(), delay_test.data(), delay_test.size(), &delay_test_) == RKAU_OK &&
         rkau_music_find(context(), fight.data(), fight.size(), &fight_) == RKAU_OK &&
         rkau_music_find_section(context(), fight_, fill.data(), fill.size(), &fill_) == RKAU_OK &&
+        rkau_music_find_section(context(), fight_, awake.data(), awake.size(), &awake_) ==
+            RKAU_OK &&
         rkau_music_find_section(context(), fight_, end.data(), end.size(), &end_) == RKAU_OK &&
         rkau_param_find(context(), lamps.data(), lamps.size(), &lamps_) == RKAU_OK;
     return found || fail("cannot find the music");
@@ -152,18 +157,27 @@ std::optional<double> Audio::press_from_beat() const {
     return beat ? std::optional(beat->seconds_from_beat) : std::nullopt;
 }
 
-bool Audio::pressed_on_beat() const {
+Audio::Press Audio::press_on(const rules::LitBeats& lit_beats) const {
     const std::optional<double> most_seconds = most_seconds_from_beat(settings_.beat_level);
     if (!most_seconds) {
-        return true;
+        return Press::on_beat;
     }
-    const std::optional<double> seconds = press_from_beat();
-    return seconds && std::abs(*seconds) <= *most_seconds;
+    const std::optional<rkau_music_beat> beat = beat_at(press_time_);
+    if (!beat || std::abs(beat->seconds_from_beat) > *most_seconds) {
+        return Press::missed;
+    }
+    // The library counts from 1. A press before a beat belongs to that beat, and
+    // after the last beat of a bar comes the first one of the next bar.
+    const std::size_t nearest = beat->beat - 1 + (beat->seconds_from_beat < 0.0 ? 1U : 0U);
+    return lit_beats.at(nearest % lit_beats.size()) ? Press::on_beat : Press::on_dark_beat;
 }
 
-std::optional<float> Audio::beat_fraction() const {
+std::optional<Audio::Beat> Audio::beat() const {
     const std::optional<rkau_music_beat> beat = beat_at(now() + picture_delay_);
-    return beat ? std::optional(beat->beat_fraction) : std::nullopt;
+    if (!beat) {
+        return std::nullopt;
+    }
+    return Beat{.place = beat->beat - 1, .fraction = beat->beat_fraction};
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it changes the sound.
@@ -182,6 +196,10 @@ void Audio::start_delay_test_music() {
 void Audio::start_fight_music() {
     set_layers(0);
     play_section(fight_, fill_);
+}
+
+void Audio::wake_fight_music() {
+    play_section(fight_, awake_);
 }
 
 void Audio::end_fight_music() {
