@@ -458,6 +458,7 @@ TEST_CASE(
     }
     CHECK(attack.state().enemy_health == 50 - 9 - 9 - 9 - 12);
     CHECK(defence.state().block == 11);
+    CHECK(attack.state().overdrives == 1);
     // The card after the overdrive is the first of a new row.
     const PlayedCard next = play(attack, 0, on_beat);
     CHECK(!next.overdrive);

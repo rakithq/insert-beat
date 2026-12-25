@@ -201,6 +201,7 @@ std::optional<PlayedCard> Fight::play(std::size_t place, bool on_beat) {
     played.overdrive = state_.lamps == cards_for_overdrive;
     if (played.overdrive) {
         state_.lamps = 0;
+        ++state_.overdrives;
     }
     int times = 0;
     if (played.on_beat) {
