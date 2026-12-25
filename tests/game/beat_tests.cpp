@@ -2,6 +2,7 @@
 #include "played_game.hpp"
 #include "rakit_test.hpp"
 #include "rakit_ui.h"
+#include "rules/enemies.hpp"
 #include "test_game.hpp"
 
 #include <algorithm>
@@ -452,7 +453,7 @@ void play_to_the_end(PlayedGame& play) {
 } // namespace
 
 TEST_CASE("the end of the fight has its music, and Play again starts with the fill") {
-    PlayedGame play;
+    PlayedGame play({.enemy = &insert_beat::rules::enemies::claw_machine});
     play.skip(1.0);
     play_to_the_end(play);
     // At most one bar later.
@@ -495,7 +496,7 @@ TEST_CASE("the marks are ahead by the time that the picture needs to the player"
 
 TEST_CASE("the light of the ring never comes more than 2 times in a second, also after Play "
           "again") {
-    PlayedGame play;
+    PlayedGame play({.enemy = &insert_beat::rules::enemies::claw_machine});
     play.skip(1.0);
     play_to_the_end(play);
     play.skip(2.2);
@@ -526,7 +527,7 @@ TEST_CASE("the light of the ring never comes more than 2 times in a second, also
 }
 
 TEST_CASE("the music of the end plays once") {
-    PlayedGame play;
+    PlayedGame play({.enemy = &insert_beat::rules::enemies::claw_machine});
     play.skip(1.0);
     play_to_the_end(play);
     play.skip(12.0);

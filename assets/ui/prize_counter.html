@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="cards.css">
+  <link rel="stylesheet" href="way.css">
+</head>
+<body data-on-back="put_down()">
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="stage" data-model="prize_counter">
+    <h1 class="sign" data-l10n="counter.name"></h1>
+    <p id="help" class="help" data-if="!has_chosen" data-l10n="counter.help"></p>
+    <p id="again" class="help again" data-if="has_chosen" data-l10n="counter.again"></p>
+
+    <div class="shelf">
+      <div class="place" data-for="card in cards" data-class-chosen="card.chosen" data-class-dark="card.dark">
+        <button id="card-{{card.place}}" class="card {{card.kind}} {{card.id}}" data-on-press="press_card(card.place)">
+          <div class="cost">{{card.energy}}</div>
+          <div class="picture"><div class="shape a"></div><div class="shape b"></div><div class="shape c"></div></div>
+          <div class="words">
+            <div id="name-{{card.place}}" class="name" data-l10n="card.{{card.id}}.name"></div>
+            <div id="effect-{{card.place}}" class="effect">{{text('card.', card.id, '.effect', card.amount, card.hits)}}</div>
+          </div>
+          <div id="bonus-{{card.place}}" class="bonus"><span data-l10n="fight.bonus"></span>
+            <b>{{text('card.', card.id, '.bonus', card.bonus)}}</b></div>
+          <div class="reach"></div>
+        </button>
+        <p id="price-{{card.place}}" class="price">{{text('counter.price', card.price)}}</p>
+        <p id="reason-{{card.place}}" class="reason" data-if="card.dark">{{text('counter.', card.reason, card.short)}}</p>
+      </div>
+    </div>
+    <div class="services">
+      <button id="{{service.id}}" class="service {{service.name}}" data-for="service in services"
+              data-class-picked="service.chosen" data-class-dark="service.dark" data-on-press="press_service(service.id)">
+        <div class="icon"><div class="shape a"></div><div class="shape b"></div></div>
+        <div class="service-name">{{text('counter.', service.name)}}</div>
+        <div class="service-effect">{{text('counter.', service.name, '_effect', service.amount)}}</div>
+        <div id="{{service.id}}-price" class="price">{{text('counter.price', service.price)}}</div>
+        <div id="{{service.id}}-reason" class="reason" data-if="service.dark">{{text('counter.', service.reason, service.short)}}</div>
+      </button>
+    </div>
+
+    <div class="player">
+      <p><span data-l10n="way.health"></span> <b id="health-now">{{health}} / {{most_health}}</b></p>
+      <div class="bar"><div class="fill" style="width: {{health_percent}}%"></div></div>
+      <p><span data-l10n="way.tokens"></span> <b id="tokens" class="tokens">{{tokens}}</b></p>
+    </div>
+    <button id="your-cards" class="your-cards" data-l10n="way.your_cards" data-on-click="open_your_cards()"></button>
+    <button id="go-on" data-l10n="way.go_on" data-on-click="go_on()"></button>
+  </div>
+</body>
+</html>

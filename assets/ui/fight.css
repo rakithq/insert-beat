@@ -99,11 +99,6 @@
 }
 
 /* The hand. */
-.attack { --kind: var(--pink); }
-.defence { --kind: var(--turquoise); }
-.rhythm { --kind: var(--yellow); }
-.power { --kind: var(--violet); }
-
 .hand { position: absolute; left: 10.8rem; right: 10.8rem; top: 24.5rem; display: flex;
         justify-content: center; gap: 0.2rem; }
 /* 6 and 7 cards are narrower, so that no card hides the text of another one. */
@@ -153,156 +148,21 @@
   to { transform: translateY(-9rem) scale(0.4); opacity: 0; }
 }
 
-.card { position: relative; width: 8rem; height: 10.6rem; padding: 0; font-size: 1rem;
-        background: linear-gradient(#2a1458, #140a30); border: 0.15rem solid var(--kind);
-        border-radius: 0.7rem; box-shadow: 0 0 0.6rem #00000099; transition: transform 0.12s;
-        -rk-nav-down: #end-turn; }
-.card:hover { background: linear-gradient(#3a1d74, #1d0f44); }
-.card:focus { border-color: var(--kind); box-shadow: 0 0 0.6rem #00000099; }
-.card:focus-visible { box-shadow: 0 0 0 0.15rem #ffffff, 0 0 1rem var(--kind); }
-.chosen { z-index: 1; }
-.chosen .card, .chosen .card:focus { transform: translateY(-0.6rem);
-                                     box-shadow: 0 0 1.6rem 0.3rem var(--kind); }
-.chosen .card:focus-visible { box-shadow: 0 0 0 0.15rem #ffffff, 0 0 1.6rem 0.4rem var(--kind); }
-/* The chosen card goes up, but a mouse at its lower edge must still find it. */
-.reach { display: none; }
-.chosen .reach { display: block; position: absolute; left: 0; right: 0; top: 100%; height: 0.8rem; }
+.hand .card { -rk-nav-down: #end-turn; }
 .costly { opacity: 0.45; }
 
-.cost { position: absolute; left: -0.5rem; top: -0.5rem; width: 1.9rem; height: 1.9rem;
-        line-height: 1.8rem; border-radius: 50%; background-color: var(--kind); color: #140a30;
-        text-align: center; font-size: 1.15rem; }
-/* A power card also has another form, not only another colour. */
-.card.power { border-radius: 0.15rem; }
-.power .cost { border-radius: 0.2rem; }
-.picture { position: absolute; left: 50%; margin-left: -3.85rem; width: 7.7rem; top: 0.4rem;
-           height: 3.6rem; }
-.words { position: absolute; left: 0.2rem; right: 0.2rem; top: 4rem; }
-.name { font-size: 1.05rem; line-height: 1.3rem; }
-.effect { font-size: 0.95rem; line-height: 1.1rem; font-weight: 500; }
-.bonus { position: absolute; left: 0.4rem; right: 0.4rem; bottom: 0.4rem; padding: 0.2rem 0;
-         border-radius: 0.35rem; background-color: var(--yellow); color: #140a30;
-         font-size: 0.8rem; line-height: 0.95rem; }
-.bonus b, .bonus span { display: block; }
 /* After Metronome, the bonus is sure. */
 .sure .bonus { box-shadow: 0 0 0.8rem 0.1rem var(--yellow); }
 
-/* The pictures: each card has up to three shapes. */
-.shape { position: absolute; }
-.quick_jab .a { left: 2.85rem; top: 0.7rem; width: 2rem; height: 2rem; background-color: var(--kind);
-                transform: rotate(45deg); }
-.quick_jab .b { left: 1.2rem; top: 1.5rem; width: 2.4rem; height: 0.4rem; background-color: #ffd1f0;
-                border-radius: 0.2rem; }
-.coin_shield .a { left: 2.1rem; top: 0.1rem; width: 2.9rem; height: 2.9rem; border-radius: 50%;
-                  border: 0.3rem solid var(--kind); }
-.coin_shield .b { left: 3.6rem; top: 1rem; width: 0.5rem; height: 1.7rem;
-                  background-color: var(--kind); border-radius: 0.2rem; }
-.metronome .a { left: 2.35rem; top: 2.6rem; width: 3rem; height: 0.7rem;
-                background-color: var(--kind); border-radius: 0.2rem; }
-.metronome .b { left: 3.65rem; top: 0; width: 0.4rem; height: 2.9rem; background-color: #fff3b0;
-                border-radius: 0.2rem; transform: rotate(18deg); }
-.button_mash .a { left: 2.35rem; top: 2.1rem; width: 3rem; height: 0.9rem;
-                  background-color: #8a2160; border-radius: 0.3rem; }
-.button_mash .b { left: 2.85rem; top: 1rem; width: 2rem; height: 1.3rem;
-                  background-color: var(--kind); border-radius: 1rem 1rem 0.2rem 0.2rem; }
-.button_mash .c { left: 3.65rem; top: 0rem; width: 0.4rem; height: 0.7rem;
-                  background-color: #ffd1f0; border-radius: 0.2rem; }
-.double_tap .a { left: 2rem; top: 0.4rem; width: 2.2rem; height: 2.2rem; border-radius: 50%;
-                 border: 0.35rem solid var(--kind); }
-.double_tap .b { left: 3.5rem; top: 0.4rem; width: 2.2rem; height: 2.2rem; border-radius: 50%;
-                 border: 0.35rem solid #ffd1f0; }
-.combo_starter .a { left: 2.3rem; top: 2rem; width: 0.8rem; height: 1.1rem;
-                    background-color: var(--kind); border-radius: 0.15rem; }
-.combo_starter .b { left: 3.45rem; top: 1.3rem; width: 0.8rem; height: 1.8rem;
-                    background-color: var(--kind); border-radius: 0.15rem; }
-.combo_starter .c { left: 4.6rem; top: 0.4rem; width: 0.8rem; height: 2.7rem;
-                    background-color: #ffd1f0; border-radius: 0.15rem; }
-.token_toss .a { left: 3.5rem; top: 0.4rem; width: 2.4rem; height: 2.4rem;
-                 background-color: var(--kind); border-radius: 50%; }
-.token_toss .b { left: 4.4rem; top: 1.3rem; width: 0.6rem; height: 0.6rem;
-                 background-color: #140a30; transform: rotate(45deg); }
-.token_toss .c { left: 1.5rem; top: 1.45rem; width: 1.6rem; height: 0.3rem;
-                 background-color: #ffd1f0; border-radius: 0.15rem; }
-.heavy_kick .a { left: 2.7rem; top: 0.1rem; width: 1.1rem; height: 2.2rem;
-                 background-color: var(--kind); border-radius: 0.2rem; }
-.heavy_kick .b { left: 2.7rem; top: 2rem; width: 2.5rem; height: 1rem;
-                 background-color: var(--kind); border-radius: 0.2rem 0.8rem 0.2rem 0.2rem; }
-.heavy_kick .c { left: 5.6rem; top: 1.2rem; width: 0.3rem; height: 1.9rem;
-                 background-color: #ffd1f0; border-radius: 0.15rem; transform: rotate(12deg); }
-.laser .a { left: 1.4rem; top: 1rem; width: 1.2rem; height: 1.4rem; background-color: var(--kind);
-            border-radius: 0.2rem; }
-.laser .b { left: 4.4rem; top: 0.3rem; width: 0.6rem; height: 2.8rem; background-color: #2ff3e066;
-            border-radius: 0.2rem; }
-.laser .c { left: 2.6rem; top: 1.55rem; width: 3.8rem; height: 0.3rem; background-color: #ffd1f0;
-            border-radius: 0.15rem; box-shadow: 0 0 0.6rem var(--kind); }
-.final_round .a { left: 2.75rem; top: 0.5rem; width: 2.2rem; height: 2.2rem;
-                  background-color: var(--kind); }
-.final_round .b { left: 2.75rem; top: 0.5rem; width: 2.2rem; height: 2.2rem;
-                  background-color: var(--kind); transform: rotate(45deg); }
-.final_round .c { left: 3.35rem; top: 1.1rem; width: 1rem; height: 1rem; background-color: #ffd1f0;
-                  border-radius: 50%; }
-.side_step .a { left: 1.9rem; top: 0.5rem; width: 2rem; height: 2rem; border-radius: 50%;
-                border: 0.15rem solid #2ff3e066; }
-.side_step .b { left: 3.8rem; top: 0.5rem; width: 2rem; height: 2rem; border-radius: 50%;
-                background-color: var(--kind); }
-.side_step .c { left: 2.7rem; top: 2.85rem; width: 2.3rem; height: 0.25rem;
-                background-color: #c9fffa; border-radius: 0.15rem; }
-.screen_saver .a { left: 2.1rem; top: 0.2rem; width: 3.5rem; height: 2.4rem; border-radius: 0.3rem;
-                   border: 0.25rem solid var(--kind); }
-.screen_saver .b { left: 3.1rem; top: 2.75rem; width: 1.5rem; height: 0.35rem;
-                   background-color: var(--kind); border-radius: 0.15rem; }
-.screen_saver .c { left: 3.9rem; top: 0.85rem; width: 1rem; height: 0.6rem;
-                   background-color: var(--pink); border-radius: 0.15rem; }
-.tilt_guard .a { left: 2.5rem; top: 0.1rem; width: 2.7rem; height: 3rem;
-                 background-color: var(--kind); border-radius: 0.3rem 0.3rem 1.35rem 1.35rem; }
-.tilt_guard .b { left: 2.85rem; top: 0.45rem; width: 2rem; height: 2.3rem;
-                 background-color: #140a30; border-radius: 0.15rem 0.15rem 1rem 1rem; }
-.tilt_guard .c { left: 3.6rem; top: 0.8rem; width: 0.5rem; height: 1.5rem;
-                 background-color: #c9fffa; border-radius: 0.2rem; transform: rotate(22deg); }
-.extra_life .a { left: 3.4rem; top: 0.2rem; width: 0.9rem; height: 2.8rem;
-                 background-color: var(--kind); border-radius: 0.2rem; }
-.extra_life .b { left: 2.45rem; top: 1.15rem; width: 2.8rem; height: 0.9rem;
-                 background-color: var(--kind); border-radius: 0.2rem; }
-.drum_fill .a { left: 2.35rem; top: 1.5rem; width: 3rem; height: 1.6rem;
-                background-color: var(--kind); border-radius: 0.3rem; }
-.drum_fill .b { left: 1.9rem; top: 0.7rem; width: 2.2rem; height: 0.25rem;
-                background-color: #fff3b0; border-radius: 0.15rem; transform: rotate(24deg); }
-.drum_fill .c { left: 3.6rem; top: 0.7rem; width: 2.2rem; height: 0.25rem;
-                background-color: #fff3b0; border-radius: 0.15rem; transform: rotate(-24deg); }
-.remix .a { left: 2.5rem; top: 0.5rem; width: 1.6rem; height: 2.3rem; border-radius: 0.25rem;
-            border: 0.2rem solid var(--kind); transform: rotate(-14deg); }
-.remix .b { left: 3.7rem; top: 0.5rem; width: 1.6rem; height: 2.3rem; border-radius: 0.25rem;
-            background-color: var(--kind); transform: rotate(14deg); }
-.hold_the_note .a { left: 2.3rem; top: 2rem; width: 1.4rem; height: 1.1rem; border-radius: 50%;
-                    background-color: var(--kind); }
-.hold_the_note .b { left: 3.4rem; top: 0.3rem; width: 0.3rem; height: 2.3rem;
-                    background-color: var(--kind); }
-.hold_the_note .c { left: 3.4rem; top: 0.3rem; width: 2.6rem; height: 0.55rem;
-                    background-color: #fff3b0; border-radius: 0 0.25rem 0.25rem 0; }
-.high_score .a { left: 3.35rem; top: 0.3rem; width: 1rem; height: 2.8rem;
-                 background-color: var(--kind); }
-.high_score .b { left: 2.2rem; top: 1.3rem; width: 1rem; height: 1.8rem;
-                 background-color: #e4d6ff; }
-.high_score .c { left: 4.5rem; top: 1.9rem; width: 1rem; height: 1.2rem;
-                 background-color: #e4d6ff; }
-.bass_boost .a { left: 2.55rem; top: 0.05rem; width: 2.6rem; height: 3.1rem; border-radius: 0.4rem;
-                 border: 0.25rem solid var(--kind); }
-.bass_boost .b { left: 3.1rem; top: 1.3rem; width: 1.5rem; height: 1.5rem; border-radius: 50%;
-                 background-color: var(--kind); }
-.bass_boost .c { left: 3.55rem; top: 0.45rem; width: 0.6rem; height: 0.6rem; border-radius: 50%;
-                 background-color: #e4d6ff; }
-.neon_glow .a { left: 2.6rem; top: 0.1rem; width: 2.5rem; height: 2.5rem; border-radius: 50%;
-                border: 0.25rem solid #e4d6ff; box-shadow: 0 0 0.7rem var(--kind); }
-.neon_glow .b { left: 3.35rem; top: 2.7rem; width: 1rem; height: 0.45rem;
-                background-color: var(--kind); border-radius: 0.15rem; }
-.neon_glow .c { left: 3.4rem; top: 0.9rem; width: 0.9rem; height: 0.9rem; border-radius: 50%;
-                background-color: #e4d6ff; box-shadow: 0 0 0.6rem 0.2rem var(--kind); }
-
-/* The end of the fight. */
-/* It covers only the machine. Its last button is higher than Play on the title
- * screen, so a double click on it does not start a new fight. */
+/* The end of the fight. It covers only the machine. Its last button is higher than Play
+ * on the title screen, so a double click on it does not start a new fight. */
 .result { position: absolute; left: 24rem; top: 3rem; width: 16rem; padding: 1.4rem 0;
           box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; align-items: center;
           background-color: #140a30; border: 0.2rem solid var(--turquoise); border-radius: 1rem;
           box-shadow: 0 0 2rem #2ff3e088; z-index: 2; }
 .result button { width: 14rem; }
+/* What the player got. */
+.got { text-align: center; font-size: 1.15rem; font-weight: bold; line-height: 1.6rem;
+       color: var(--yellow); }
+#got-health { color: #7dff9b; }
+#all-won { text-align: center; font-weight: bold; }

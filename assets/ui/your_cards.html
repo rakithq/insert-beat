@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Insert Beat</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="cards.css">
+  <link rel="stylesheet" href="way.css">
+</head>
+<body data-on-back="put_down()">
+  <div class="wall"></div>
+  <div class="floor"></div>
+  <div class="stage" data-model="your_cards">
+    <h1 id="look" class="sign" data-if="!takes_out" data-l10n="your_cards.name"></h1>
+    <h1 id="take" class="sign" data-if="takes_out" data-l10n="your_cards.take_out"></h1>
+    <p id="count" class="help" data-if="!takes_out">{{text('your_cards.count', count)}}</p>
+    <p id="help" class="help" data-if="takes_out && !has_chosen">{{text('your_cards.take_out_help', price)}}</p>
+    <p id="again" class="help again" data-if="takes_out && has_chosen">{{text('your_cards.take_out_again', price)}}</p>
+    <button id="back" data-l10n="way.back" data-on-click="go_back()"></button>
+    <p class="tokens-now" data-if="takes_out"><span data-l10n="way.tokens"></span> <b id="tokens" class="tokens">{{tokens}}</b></p>
+
+    <div id="pack" class="pack">
+      <div class="place" data-for="card in cards" data-class-chosen="card.chosen">
+        <button id="card-{{card.place}}" class="card {{card.kind}} {{card.id}}" style="-rk-nav-up: {{card.above}}; -rk-nav-down: {{card.below}}"
+                data-on-press="press_card(card.place)">
+          <div class="cost">{{card.energy}}</div>
+          <div class="picture"><div class="shape a"></div><div class="shape b"></div><div class="shape c"></div></div>
+          <div class="words">
+            <div id="name-{{card.place}}" class="name" data-l10n="card.{{card.id}}.name"></div>
+            <div id="effect-{{card.place}}" class="effect">{{text('card.', card.id, '.effect', card.amount, card.hits)}}</div>
+          </div>
+          <div id="bonus-{{card.place}}" class="bonus"><span data-l10n="fight.bonus"></span>
+            <b>{{text('card.', card.id, '.bonus', card.bonus)}}</b></div>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="common.css">
   <link rel="stylesheet" href="stage.css">
   <link rel="stylesheet" href="machines.css">
+  <link rel="stylesheet" href="cards.css">
   <link rel="stylesheet" href="fight.css">
 </head>
 <body data-on-back="put_down()">
@@ -159,8 +160,15 @@
     <div id="result" class="result" data-if="over">
       <p id="won" class="sign" data-if="won" data-l10n="fight.won"></p>
       <p id="lost" class="sign" data-if="!won" data-l10n="fight.lost"></p>
-      <button id="play-again" data-l10n="fight.play_again" data-on-click="play_again()"></button>
-      <button id="to-title" data-l10n="fight.to_title" data-on-click="to_title()"></button>
+      <p id="all-won" data-if="game_won" data-l10n="fight.all_won"></p>
+      <div class="got" data-if="goes_on">
+        <p id="got-health">{{text('fight.got_health', got_health)}}</p>
+        <p id="got-tokens">{{text('fight.got_tokens', got_tokens)}}</p>
+        <p id="got-overdrive-tokens" data-if="got_overdrive_tokens > 0">{{text('fight.got_overdrive_tokens', got_overdrive_tokens)}}</p>
+      </div>
+      <button id="go-on" data-if="goes_on" data-l10n="fight.go_on" data-on-click="go_on()"></button>
+      <button id="play-again" data-if="!goes_on" data-l10n="fight.play_again" data-on-click="play_again()"></button>
+      <button id="to-title" data-if="!goes_on" data-l10n="fight.to_title" data-on-click="to_title()"></button>
     </div>
   </div>
 </body>

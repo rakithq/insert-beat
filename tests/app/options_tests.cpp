@@ -1,4 +1,5 @@
 #include "app/options.hpp"
+#include "game/game.hpp"
 #include "rakit_test.hpp"
 #include "rules/cards.hpp"
 #include "rules/enemies.hpp"
@@ -8,10 +9,12 @@
 #include <format>
 #include <string>
 #include <string_view>
+#include <utility>
 
 using insert_beat::app::keeps_settings;
 using insert_beat::app::Options;
 using insert_beat::app::read_options;
+using insert_beat::game::FirstScreen;
 using insert_beat::rules::PackOrder;
 
 TEST_CASE("no arguments start the game until the player quits") {
@@ -19,7 +22,8 @@ TEST_CASE("no arguments start the game until the player quits") {
     REQUIRE(options.has_value());
     CHECK(options->frames == 0);
     CHECK(options->screenshot.empty());
-    CHECK(!options->fight);
+    CHECK(options->first_screen == FirstScreen::title);
+    CHECK(!options->enemy.has_value());
     CHECK(!options->seed.has_value());
 }
 
@@ -53,7 +57,7 @@ TEST_CASE("--fight starts with a fight, and options work together in each order"
     const auto options =
         read_options(std::array{"--fight", "--screenshot", "fight.png", "--seed", "7"});
     REQUIRE(options.has_value());
-    CHECK(options->fight);
+    CHECK(options->first_screen == FirstScreen::fight);
     CHECK(options->screenshot == "fight.png");
     CHECK(options->seed == 7U);
     CHECK(read_options(std::array{"--seed", "7", "--frames", "5", "--fight"})
@@ -97,13 +101,13 @@ TEST_CASE("--cards with an unknown name tells the name and all names that it kno
     CHECK(!read_options(std::array{"--cards"}));
 }
 
-TEST_CASE("--enemy takes the name of an enemy, and with no name the claw machine fights") {
-    CHECK(std::string_view(read_options({}).value_or(Options{}).enemy.id) == "claw_machine");
+TEST_CASE("--enemy takes the name of an enemy") {
     for (const auto& enemy : insert_beat::rules::enemies::all) {
         const auto options = read_options(std::array{"--enemy", enemy.id, "--fight"});
         REQUIRE(options.has_value());
-        CHECK(std::string_view(options->enemy.id) == enemy.id);
-        CHECK(options->fight);
+        REQUIRE(options->enemy.has_value());
+        CHECK(std::string_view(options->enemy->id) == enemy.id);
+        CHECK(options->first_screen == FirstScreen::fight);
     }
 }
 
@@ -119,6 +123,38 @@ TEST_CASE("--enemy with an unknown name tells the name and all names that it kno
     CHECK(!read_options(std::array{"--enemy"}));
 }
 
+TEST_CASE("--screen takes the name of a screen between two fights") {
+    constexpr std::array<std::pair<const char*, FirstScreen>, 3> names{
+        {
+            {"choose_card", FirstScreen::choose_card},
+            {"prize_counter", FirstScreen::prize_counter},
+            {"your_cards", FirstScreen::your_cards},
+        },
+    };
+    for (const auto& [name, screen] : names) {
+        const auto options = read_options(std::array{"--screen", name, "--cards", "all"});
+        REQUIRE(options.has_value());
+        CHECK(options->first_screen == screen);
+    }
+    for (const char* const wrong : {"", "title", "prize", "choose_card,your_cards"}) {
+        const auto options = read_options(std::array{"--screen", wrong});
+        REQUIRE(!options.has_value());
+        CHECK(options.error() ==
+              std::format("--screen: there is no screen \"{}\". The screens are: choose_card, "
+                          "prize_counter, your_cards",
+                          wrong));
+    }
+    CHECK(!read_options(std::array{"--screen"}));
+}
+
+TEST_CASE("--screen needs the way, so it does not go with --fight or --enemy") {
+    const auto with_enemy =
+        read_options(std::array{"--screen", "your_cards", "--enemy", "claw_machine"});
+    REQUIRE(!with_enemy.has_value());
+    CHECK(with_enemy.error().contains("--enemy"));
+    CHECK(!read_options(std::array{"--fight", "--screen", "your_cards"}));
+}
+
 TEST_CASE("a picture and a number of frames do not go together") {
     CHECK(!read_options(std::array{"--screenshot", "a.png", "--frames", "5"}));
 }
@@ -126,7 +162,7 @@ TEST_CASE("a picture and a number of frames do not go together") {
 TEST_CASE("only a game that a person plays keeps its settings") {
     Options options;
     CHECK(keeps_settings(options));
-    options.fight = true;
+    options.first_screen = FirstScreen::fight;
     options.seed = 7;
     CHECK(keeps_settings(options));
     options.frames = 5;

@@ -1,10 +1,12 @@
 #include "app/options.hpp"
 
+#include "game/game.hpp"
 #include "rules/cards.hpp"
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
@@ -79,6 +81,40 @@ std::string read_enemy(std::string_view name, Options& options) {
     return {};
 }
 
+struct ScreenName {
+    std::string_view id;
+    game::FirstScreen screen;
+};
+constexpr std::array screens{
+    ScreenName{.id = "choose_card", .screen = game::FirstScreen::choose_card},
+    ScreenName{.id = "prize_counter", .screen = game::FirstScreen::prize_counter},
+    ScreenName{.id = "your_cards", .screen = game::FirstScreen::your_cards},
+};
+
+// Reads the name of a screen. Gives the text of the problem, or an empty text.
+std::string read_screen(std::string_view name, Options& options) {
+    for (const ScreenName& row : screens) {
+        if (row.id == name) {
+            options.first_screen = row.screen;
+            return {};
+        }
+    }
+    return std::format("--screen: there is no screen \"{}\". The screens are: {}", name,
+                       names_of(screens));
+}
+
+// Reads the options whose problem has a text. Nothing: `name` is not one of them.
+std::optional<std::string> read_name(std::string_view name, std::string_view value,
+                                     Options& options) {
+    if (name == "--cards") {
+        return read_cards(value, options);
+    }
+    if (name == "--enemy") {
+        return read_enemy(value, options);
+    }
+    return name == "--screen" ? std::optional(read_screen(value, options)) : std::nullopt;
+}
+
 // Puts the value of the option `name` into `options`. Gives false when the name
 // or the value is wrong.
 bool read_value(std::string_view name, std::string_view value, Options& options) {
@@ -102,21 +138,20 @@ bool read_value(std::string_view name, std::string_view value, Options& options)
 
 std::expected<Options, std::string> read_options(std::span<const char* const> arguments) {
     Options options;
+    bool starts_with_fight = false;
     for (std::size_t index = 0; index < arguments.size(); ++index) {
         const std::string_view name = arguments[index];
         if (name == "--fight") {
-            options.fight = true;
+            starts_with_fight = true;
             continue;
         }
         ++index;
         if (index == arguments.size()) {
             return std::unexpected(std::string());
         }
-        if (name == "--cards" || name == "--enemy") {
-            std::string problem = name == "--cards" ? read_cards(arguments[index], options)
-                                                    : read_enemy(arguments[index], options);
-            if (!problem.empty()) {
-                return std::unexpected(std::move(problem));
+        if (std::optional<std::string> problem = read_name(name, arguments[index], options)) {
+            if (!problem->empty()) {
+                return std::unexpected(std::move(*problem));
             }
         } else if (!read_value(name, arguments[index], options)) {
             return std::unexpected(std::string());
@@ -125,6 +160,13 @@ std::expected<Options, std::string> read_options(std::span<const char* const> ar
     // A picture has no window, so it has no frames to count.
     if (options.frames != 0 && !options.screenshot.empty()) {
         return std::unexpected(std::string());
+    }
+    if (options.first_screen != game::FirstScreen::title && (starts_with_fight || options.enemy)) {
+        return std::unexpected(std::string("--screen shows a screen between two fights, so it "
+                                           "does not work with --fight or --enemy"));
+    }
+    if (starts_with_fight) {
+        options.first_screen = game::FirstScreen::fight;
     }
     return options;
 }

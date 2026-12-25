@@ -18,7 +18,7 @@ TitleScreen::TitleScreen(rkui_context* ui) : Screen(ui, "title") {
     add_function(
         "play",
         [](void* screen, const rkui_call* /*call*/) {
-            static_cast<TitleScreen*>(screen)->choose(Choice::fight);
+            static_cast<TitleScreen*>(screen)->choose(Choice::new_game);
         },
         this);
     add_function(

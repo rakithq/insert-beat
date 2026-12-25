@@ -2,6 +2,7 @@
 // so each run gives the same result.
 #pragma once
 
+#include "game/game.hpp"
 #include "game/settings.hpp"
 #include "rakit_audio.h"
 #include "rakit_audio_debug.h"
@@ -28,6 +29,8 @@ struct PlayedGameOptions {
     std::optional<double> reported_delay = std::nullopt;
     std::optional<Settings> settings = Settings{};
     bool start_with_fight = true;
+    std::optional<game::FirstScreen> first_screen = std::nullopt;
+    std::uint64_t seed = 7;
     // The cards of the player in this order. Empty: the start pack, mixed.
     // NOLINTNEXTLINE(readability-redundant-member-init): GCC warns without it.
     std::vector<std::string_view> cards{};
@@ -43,8 +46,9 @@ class PlayedGame {
 
     explicit PlayedGame(const PlayedGameOptions& options = {})
         : game({
-              .seed = 7,
+              .seed = options.seed,
               .start_with_fight = options.start_with_fight,
+              .first_screen = options.first_screen,
               .clock = {.user_data = this, .now = read_clock},
               .settings = options.settings,
               .cards = options.cards,
@@ -181,7 +185,8 @@ class PlayedGame {
         CHECK(rkau_music_get_beat(game.game->audio(), clock_time(now()), &beat) == RKAU_OK);
         rkau_music_id music = 0;
         CHECK(rkau_music_find(game.game->audio(), "fight", 5, &music) == RKAU_OK);
-        for (const std::string_view name : {"fill", "battle", "battle_awake", "end"}) {
+        for (const std::string_view name :
+             {"fill", "battle", "battle_awake", "end", "end_to_calm", "calm"}) {
             rkau_music_section_id id = 0;
             CHECK(rkau_music_find_section(game.game->audio(), music, name.data(), name.size(),
                                           &id) == RKAU_OK);

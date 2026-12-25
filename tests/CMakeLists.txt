@@ -37,10 +37,11 @@ if(INSERT_BEAT_BUILD_GAME)
         SOURCES game/beat_tests.cpp game/card_screen_tests.cpp game/delay_test_screen_tests.cpp
                 game/enemy_screen_tests.cpp game/fight_screen_tests.cpp game/game_tests.cpp
                 game/settings_screen_tests.cpp game/settings_tests.cpp
-                game/sound_delay_tests.cpp game/texts_tests.cpp
+                game/sound_delay_tests.cpp game/texts_tests.cpp game/way_screen_tests.cpp
         LIBRARIES insert_beat_game)
     insert_beat_add_test(insert_beat_input_tests
         SOURCES app/input_tests.cpp app/options_tests.cpp app/settings_file_tests.cpp
+                app/way_input_tests.cpp
         LIBRARIES insert_beat_input insert_beat_game)
     foreach(test IN ITEMS insert_beat_game_tests insert_beat_input_tests)
         target_compile_definitions(${test} PRIVATE

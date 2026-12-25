@@ -62,7 +62,7 @@ std::unique_ptr<game::Game> create_game(rkui_sdl3_gpu_renderer* renderer, Uint32
     game_options.assets_folder = std::string(folder) + "assets/";
     game_options.sample_rate = sample_rate;
     game_options.channel_count = channel_count;
-    game_options.start_with_fight = options.fight;
+    game_options.first_screen = options.first_screen;
     game_options.seed = options.seed.value_or(random_seed());
     if (!options.pack.empty()) {
         game_options.pack = options.pack;

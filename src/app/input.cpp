@@ -104,6 +104,14 @@ void send_event(const game::Game& game, const SDL_Event& event, float pixel_dens
                                 nullptr);
         }
         break;
+    case SDL_EVENT_MOUSE_WHEEL: {
+        // One step of the wheel, in points.
+        constexpr float step = 100.0F;
+        // The UI counts from the top, and SDL counts away from the player.
+        rkui_pointer_wheel(ui, event.wheel.x * step * pixel_density,
+                           -event.wheel.y * step * pixel_density, nullptr);
+        break;
+    }
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         rkui_pointer_leave(ui, nullptr);
         break;

@@ -25,6 +25,7 @@
 
 namespace insert_beat::test {
 
+using insert_beat::game::FirstScreen;
 using insert_beat::game::Game;
 using insert_beat::game::GameOptions;
 using insert_beat::game::Settings;
@@ -33,6 +34,8 @@ struct TestGameOptions {
     std::string assets_folder = INSERT_BEAT_ASSETS;
     std::uint64_t seed = 0;
     bool start_with_fight = false;
+    // Another first screen. Nothing: the title screen, or a fight.
+    std::optional<FirstScreen> first_screen = std::nullopt;
     // All zero: there is no beat.
     rkau_clock clock{};
     // Nothing: this is the first start.
@@ -41,6 +44,7 @@ struct TestGameOptions {
     // the pack of a new game, mixed.
     // NOLINTNEXTLINE(readability-redundant-member-init): GCC warns without it.
     std::vector<std::string_view> cards{};
+    // With no enemy, a game is the way through all three fights.
     const rules::Enemy* enemy = nullptr;
 };
 
@@ -54,7 +58,8 @@ struct TestGame {
         GameOptions options;
         options.assets_folder = std::move(test.assets_folder);
         options.seed = test.seed;
-        options.start_with_fight = test.start_with_fight;
+        options.first_screen = test.first_screen.value_or(
+            test.start_with_fight ? FirstScreen::fight : FirstScreen::title);
         options.clock = test.clock;
         options.settings = test.settings;
         if (!test.cards.empty()) {

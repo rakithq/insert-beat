@@ -1,6 +1,7 @@
 // The command line of the game.
 #pragma once
 
+#include "game/game.hpp"
 #include "rules/cards.hpp"
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
@@ -19,16 +20,15 @@ struct Options {
     int frames = 0;
     // Save a picture of the first screen to this PNG file, with no window.
     std::string screenshot;
-    // Start with a fight in place of the title screen.
-    bool fight = false;
-    // The seed of the first fight. Nothing: each start of the game has other
-    // fights.
+    // The title screen, or where --fight or --screen starts.
+    game::FirstScreen first_screen = game::FirstScreen::title;
+    // The seed of the first game. Nothing: each start of the program has other games.
     std::optional<std::uint64_t> seed;
-    // The cards of the player in each fight. Empty: the pack of a new game.
+    // The cards of the player at the start of each game. Empty: the start pack.
     std::vector<rules::PackRow> pack;
     rules::PackOrder pack_order = rules::PackOrder::mixed;
-    // The enemy in each fight.
-    rules::Enemy enemy = rules::enemies::claw_machine;
+    // The enemy in each fight. Nothing: a game is the way through all three fights.
+    std::optional<rules::Enemy> enemy;
 };
 
 // Reads the arguments after the program name. When they are not valid, gives a
