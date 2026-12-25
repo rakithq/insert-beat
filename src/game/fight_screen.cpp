@@ -648,6 +648,8 @@ void FightScreen::next_step() {
         go_to(Step::player);
         break;
     case Step::ends:
+        // The panel tells the reward, so the health of the player goes up with it.
+        shown_.player_health += reward_.health;
         go_to(Step::over);
         break;
     }

@@ -607,8 +607,7 @@ TEST_CASE("the choices at the end hide no other text") {
     win(game);
     wait(game, 2.0F);
     const rkui_rect result = game.box_of("result");
-    const rkui_rect next = game.box_of("next");
-    CHECK(result.x + result.width < next.x);
+    CHECK(result.x + result.width < game.box_of("enemy-health").x);
     CHECK(result.y + result.height < game.box_of("card-0").y);
 }
 

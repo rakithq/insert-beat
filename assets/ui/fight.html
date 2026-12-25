@@ -85,13 +85,13 @@
       <div class="bar"><div id="enemy-bar" class="fill" style="width: {{enemy_percent}}%"></div></div>
       <p id="enemy-block" class="enemy-block" data-if="enemy_block > 0"><span data-l10n="fight.block"></span>
         <b>{{enemy_block}}</b></p>
-      <div class="next" data-class-now="enemy_hits">
+      <div class="next" data-if="!over" data-class-now="enemy_hits">
         <p id="next" data-if="next_damage > 0 && next_hits == 1">{{text('fight.next_damage', next_damage)}}</p>
         <p id="next-hits" data-if="next_damage > 0 && next_hits > 1">{{text('fight.next_damage_times', next_damage, next_hits)}}</p>
         <p id="next-block" data-if="next_block > 0">{{text('fight.next_block', next_block)}}</p>
         <p id="next-grab" class="more" data-if="next_grab" data-l10n="fight.next_grab"></p>
       </div>
-      <p id="arrows-help" class="arrows-help" data-if="arrows_count" data-l10n="fight.arrows_help"></p>
+      <p id="arrows-help" class="arrows-help" data-if="arrows_count && !over" data-l10n="fight.arrows_help"></p>
       <p id="held" class="held" data-for="card in held">
         <span data-l10n="fight.held"></span> <b data-l10n="card.{{card.id}}.name"></b></p>
     </div>

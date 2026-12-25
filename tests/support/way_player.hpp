@@ -67,6 +67,11 @@ class WayPlayer {
         wait_until([&] { return game_->shows("result"); });
         CHECK(fight.state().outcome == rules::Outcome::won);
         reward_ = way_.end_fight(fight.state()).value_or(rules::Reward{});
+        // The health has the reward already, and nothing tells the next action of the enemy.
+        CHECK(game_->text_of("player-health") ==
+              std::format("{} / {}", state().health, rules::most_health));
+        CHECK(game_->count(".next") == 0);
+        CHECK(!game_->shows("arrows-help"));
     }
 
     [[nodiscard]] const rules::Reward& reward() const noexcept { return reward_; }

@@ -110,6 +110,7 @@ TEST_CASE("the player goes through all three fights, and each screen shows what 
 TEST_CASE("the end of a won fight tells what the player got") {
     const TestGame game({.seed = 7, .start_with_fight = true, .settings = always_on_beat});
     REQUIRE(game.update());
+    CHECK(game.count(".next") == 1);
     WayPlayer player = make_player(game, 7);
     player.play_fight();
     CHECK(game.text_of("got-health") == std::format("+{} health", player.reward().health));
@@ -157,6 +158,9 @@ TEST_CASE("a lost fight ends the game, and Play again starts with the claw machi
     CHECK(!game.shows("go-on"));
     CHECK(!game.shows("all-won"));
     CHECK(!game.shows("got-tokens"));
+    CHECK(game.text_of("player-health") == "0 / 50");
+    CHECK(game.count(".next") == 0);
+    CHECK(!game.shows("arrows-help"));
     accept(game);
     CHECK(game.text_of("enemy-name") == "Claw machine");
     CHECK(game.text_of("player-health") == "50 / 50");
