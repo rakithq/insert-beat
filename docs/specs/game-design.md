@@ -203,7 +203,17 @@ The way is a straight line, with a few short lines of story between the parts:
 6. End screen with your score
 
 Your health goes with you from fight to fight. After each fight, you get 10
-health back.
+health back, up to 50. After the last fight you get nothing, because nothing comes
+after it.
+
+The same seed and the same choices always give the same game. The offers of cards have
+their own random numbers, so they do not change which cards you draw in a fight.
+
+### A new card
+
+You choose 1 of 3 different cards, or skip. They come from the 17 cards that are not in
+the start pack. A card that you have already can come again: two of the same power card
+add up.
 
 ### Prize counter
 
@@ -213,8 +223,16 @@ sells three things:
 | Prize | Tokens |
 | --- | --- |
 | 1 of 3 cards | 8 |
-| 12 health | 6 |
+| 12 health, up to 50 | 6 |
 | Take one card out of your pack | 5 |
+
+- You can buy each of the three once in a visit, and you can leave at any time. The
+  tokens that you keep are there at the next counter.
+- The 3 cards are not the ones that you could choose just before.
+- Your pack keeps at least 5 cards.
+- A prize that you cannot buy is dark and tells the reason, for example "2 tokens short".
+  It still gets the focus, so a player with a gamepad can read it too.
+- Each prize needs two presses. The first one chooses it, and Escape puts it down.
 
 ### When you lose
 
@@ -257,11 +275,15 @@ samples and synth sounds.
 
 | Part | Where |
 | --- | --- |
-| Calm version | Title, card choice and prize counter |
+| Calm version, 8 bars that repeat | Card choice, prize counter and your cards |
 | Drum fill, one bar | Before each fight |
 | Battle, with one lead instrument for each enemy | The three fights |
 | Second battle part | The oldest machine, from half health |
 | Win and lose endings, a few bars | End of a fight |
+
+After a won fight, the calm version follows the win ending with no break, and it plays
+until the drum fill of the next fight. All its three layers always play, 3 dB quieter
+than their files, so that it is a little quieter than the battle.
 
 The battle has four layers. The lamps turn them on: drums, bass and chords always
 play, then come chord strokes, the lead tune and the overdrive layer.
@@ -284,7 +306,7 @@ arcade. A file in the repository lists each sound with its author and link.
 | Fight | The enemy, its next action, the beat, your cards, energy and lamps |
 | Choose a card | 3 cards, or skip |
 | Prize counter | Cards, health and "take a card out", with prices |
-| Your cards | All cards of your pack, in a grid that scrolls |
+| Your cards | All cards of your pack in a grid that scrolls, with equal cards together |
 | Settings | Volumes, sound delay, beat level, movement, language, full screen |
 | Continue? | The countdown on the beat |
 | End | Your score, your best score and the credits |
@@ -294,7 +316,13 @@ arcade. A file in the repository lists each sound with its author and link.
   in the settings. When the presses do not agree with each other, the game keeps the
   old delay and tells you so.
 - **Controls:** all screens work with the mouse, with the keyboard and with a
-  gamepad. You choose a card first and then play it with a second press.
+  gamepad. You choose a card first and then play it with a second press. It is the same
+  for a new card, for a prize and for the card that you take out.
+- **Focus:** after you buy something, the focus goes to the next prize that you can buy,
+  or to "Go on". In the grid of your cards, the card with the focus is always fully in
+  view.
+- **Fast presses:** the button that opens a screen is never where the next screen has a
+  button that leaves it or costs something. So a double click changes nothing.
 - **Languages:** English and Indonesian. The language changes at once, also in
   the middle of a fight.
 - **Saved on the computer:** only the settings and the best score.
