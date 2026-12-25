@@ -16,7 +16,7 @@
 
 /* The active level has a full mark and a thick border, so that the player sees it
  * with no colours too. */
-.choice { position: absolute; top: 4rem; width: 13.4rem; height: 5.8rem; padding: 1.05rem 0 0;
+.choice { position: absolute; top: 4rem; width: 13.4rem; height: 5.8rem; padding: 0;
           line-height: 1.7rem; -rk-nav-down: #start-test; }
 #level-normal { left: 1.4rem; }
 #level-wide { left: 16.15rem; }
@@ -24,7 +24,7 @@
 .choice .more { font-size: 0.95rem; font-weight: 500; }
 .mark { position: absolute; left: 0.8rem; top: 1.25rem; width: 0.8rem; height: 0.8rem;
         border-radius: 50%; border: 0.15rem solid var(--text); }
-.choice.on { border: 0.3rem solid var(--yellow); padding-top: 0.87rem; }
+.choice.on { border: 0.3rem solid var(--yellow); }
 .choice.on .mark { left: 0.62rem; top: 1.07rem; background-color: var(--yellow); }
 /* The yellow border hides the colour of the focus. */
 .choice:focus-visible { box-shadow: 0 0 0 0.2rem #ffffff, 0 0 1.2rem #2ff3e0aa; }
