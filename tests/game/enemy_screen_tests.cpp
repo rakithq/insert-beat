@@ -338,9 +338,12 @@ void check_waking(double delay) {
     CHECK(play.game.count(".machine.awake") == 1);
     CHECK(!play.game.shows("asleep"));
     CHECK(play.game.text_of("wakes") == "It wakes up!");
+    // The sign is where the name is.
+    CHECK(!play.game.shows("enemy-name"));
     CHECK(play.game.text_of("next-hits") == "Next: 9 damage × 2");
     play.skip(2.0);
     CHECK(!play.game.shows("wakes"));
+    CHECK(play.game.shows("enemy-name"));
     CHECK(play.game.count(".machine.awake") == 1);
     CHECK(play.game.problems.empty());
 }

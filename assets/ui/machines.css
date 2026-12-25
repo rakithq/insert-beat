@@ -151,8 +151,8 @@
 .awake .eye.right { transform: rotate(-14deg); }
 .awake .tube { background-color: #6b0a0a; border-color: #ff5a2e; box-shadow: inset 0 0 1.6rem #ff3b1e; }
 .awake .dial { background-color: #ff5a2e; border-color: #ffd23f; }
-/* The sign at the moment at which it wakes up. It is over the name, so that the player
- * sees the face. */
+/* The sign at the moment at which it wakes up. It takes the place of the name, so
+ * that the player sees the face. */
 .wakes { position: absolute; left: 22rem; width: 20rem; top: 0.15rem; text-align: center; z-index: 1;
          animation: wakes 1.6s forwards; }
 .wakes span { display: inline-block; padding: 0.1rem 1.2rem; border-radius: 0.6rem; font-size: 1.6rem;

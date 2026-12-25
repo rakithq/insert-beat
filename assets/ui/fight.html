@@ -13,7 +13,7 @@
   <div class="floor"></div>
   <div class="stage" data-model="fight">
 
-    <p id="enemy-name" class="enemy-name" data-l10n="enemy.{{enemy}}"></p>
+    <p id="enemy-name" class="enemy-name" data-if="!enemy_wakes" data-l10n="enemy.{{enemy}}"></p>
     <div class="machine" data-if="enemy == 'claw_machine'" data-class-jumps="machine_jumps">
       <div class="panel"><div class="eye left"></div><div class="eye right"></div></div>
       <div class="glass">
