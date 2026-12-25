@@ -1,10 +1,13 @@
 #include "app/options.hpp"
 #include "rakit_test.hpp"
 #include "rules/cards.hpp"
+#include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 
 #include <array>
+#include <format>
 #include <string>
+#include <string_view>
 
 using insert_beat::app::keeps_settings;
 using insert_beat::app::Options;
@@ -92,6 +95,28 @@ TEST_CASE("--cards with an unknown name tells the name and all names that it kno
         CHECK(!other.error().empty());
     }
     CHECK(!read_options(std::array{"--cards"}));
+}
+
+TEST_CASE("--enemy takes the name of an enemy, and with no name the claw machine fights") {
+    CHECK(std::string_view(read_options({}).value_or(Options{}).enemy.id) == "claw_machine");
+    for (const auto& enemy : insert_beat::rules::enemies::all) {
+        const auto options = read_options(std::array{"--enemy", enemy.id, "--fight"});
+        REQUIRE(options.has_value());
+        CHECK(std::string_view(options->enemy.id) == enemy.id);
+        CHECK(options->fight);
+    }
+}
+
+TEST_CASE("--enemy with an unknown name tells the name and all names that it knows") {
+    for (const char* const wrong : {"dance", "", "claw_machine,dance_machine", "all"}) {
+        const auto options = read_options(std::array{"--enemy", wrong});
+        REQUIRE(!options.has_value());
+        CHECK(options.error() ==
+              std::format("--enemy: there is no enemy \"{}\". The enemies are: claw_machine, "
+                          "dance_machine, oldest_machine",
+                          wrong));
+    }
+    CHECK(!read_options(std::array{"--enemy"}));
 }
 
 TEST_CASE("a picture and a number of frames do not go together") {

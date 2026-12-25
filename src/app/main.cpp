@@ -38,8 +38,8 @@ int main(int argc, char* argv[]) {
     const std::expected<Options, std::string> options =
         read_options(arguments.empty() ? arguments : arguments.subspan(1));
     if (!options) {
-        write_log("usage: insert-beat [--fight] [--seed NUMBER] [--cards NAME,NAME,... | all] "
-                  "[--frames NUMBER | --screenshot FILE.png]");
+        write_log("usage: insert-beat [--fight] [--enemy NAME] [--seed NUMBER] "
+                  "[--cards NAME,NAME,... | all] [--frames NUMBER | --screenshot FILE.png]");
         if (!options.error().empty()) {
             write_log(options.error());
         }
