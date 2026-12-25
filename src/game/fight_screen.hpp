@@ -5,6 +5,7 @@
 #include "game/screen.hpp"
 #include "rakit_ui.h"
 #include "rules/cards.hpp"
+#include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 
 #include <array>
