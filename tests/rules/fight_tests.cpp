@@ -493,6 +493,32 @@ TEST_CASE("after Metronome, the next card counts as on the beat, and the one aft
     CHECK(fight.state().lamps == 0);
 }
 
+TEST_CASE("a fight counts the cards that counted as on the beat, also the one after Metronome") {
+    const std::array<PackRow, 1> jabs{{{.card = cards::quick_jab, .count = 20}}};
+    Fight fight(1, jabs);
+    CHECK(fight.state().cards_on_beat == 0);
+    play(fight, 0, on_beat);
+    play(fight, 0, off_beat);
+    play(fight, 0, on_beat);
+    CHECK(fight.state().cards_on_beat == 2);
+    // There is no energy left for this card.
+    CHECK(!fight.play(0, on_beat).has_value());
+    CHECK(fight.state().cards_on_beat == 2);
+    fight.end_turn();
+    CHECK(fight.state().cards_on_beat == 2);
+    // The overdrive counts as one card.
+    for (int card = 0; card < 3; ++card) {
+        play(fight, 0, on_beat);
+    }
+    CHECK(fight.state().overdrives == 1);
+    CHECK(fight.state().cards_on_beat == 5);
+
+    Fight sure(1, metronome_pack);
+    play(sure, place(sure, "metronome"), off_beat);
+    play(sure, place(sure, "quick_jab"), off_beat);
+    CHECK(sure.state().cards_on_beat == 1);
+}
+
 TEST_CASE("Metronome waits for the next card also into the next turn") {
     Fight fight(1, metronome_pack);
     play(fight, place(fight, "metronome"), off_beat);

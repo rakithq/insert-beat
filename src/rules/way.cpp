@@ -4,6 +4,7 @@
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 #include "rules/random.hpp"
+#include "rules/score.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -21,6 +22,15 @@ namespace {
 // The dance machine has the sequence 1 for its beats.
 constexpr std::uint64_t sequence_of_offers = 2;
 constexpr std::uint64_t sequence_of_seeds = 3;
+// The seeds of the second try of each fight, and the sequence after it has the ones
+// of the third try.
+constexpr std::uint64_t first_sequence_of_tries = 4;
+
+std::uint64_t next_seed(Random& random) {
+    constexpr unsigned half = 32;
+    const std::uint64_t high = random.next();
+    return (high << half) | random.next();
+}
 
 bool is_in_start_pack(const Card& card) {
     return std::ranges::any_of(
@@ -35,11 +45,7 @@ Way::Way(std::uint64_t seed, std::span<const PackRow> pack, PackOrder order)
         state_.pack.insert(state_.pack.end(), static_cast<std::size_t>(row.count), row.card);
     }
     Random seeds(seed, sequence_of_seeds);
-    for (std::uint64_t& fight_seed : fight_seeds_) {
-        constexpr unsigned half = 32;
-        const std::uint64_t high = seeds.next();
-        fight_seed = (high << half) | seeds.next();
-    }
+    std::ranges::generate(fight_seeds_, [&] { return next_seed(seeds); });
     fight_seeds_.front() = seed;
 }
 
@@ -49,8 +55,19 @@ Fight Way::make_fight() const {
     for (const Card& card : state_.pack) {
         rows.push_back({.card = card, .count = 1});
     }
-    return Fight(fight_seeds_.at(state_.fight), rows, enemies::all.at(state_.fight), order_,
-                 state_.health);
+    Enemy enemy = enemies::all.at(state_.fight);
+    enemy.health = enemy_health_after(enemy.health, state_.continues);
+    return Fight(seed_of_this_try(), rows, enemy, order_, state_.health);
+}
+
+std::uint64_t Way::seed_of_this_try() const {
+    const std::uint64_t fight_seed = fight_seeds_.at(state_.fight);
+    if (state_.continues == 0) {
+        return fight_seed;
+    }
+    const auto later_tries = static_cast<std::uint64_t>(state_.continues) - 1;
+    Random seeds(fight_seed, first_sequence_of_tries + later_tries);
+    return next_seed(seeds);
 }
 
 std::optional<Reward> Way::end_fight(const FightState& result) {
@@ -62,7 +79,13 @@ std::optional<Reward> Way::end_fight(const FightState& result) {
         state_.stop = Stop::lost;
         return Reward{};
     }
+    // Only the try that won gives points. If a lost one gave some too, a player could
+    // lose on purpose and get more than the next try costs.
+    state_.score.add(ScorePart::enemies, 1);
+    state_.score.add(ScorePart::cards_on_beat, result.cards_on_beat);
+    state_.score.add(ScorePart::overdrives, result.overdrives);
     if (state_.fight + 1 == enemies::all.size()) {
+        state_.score.add(ScorePart::health, state_.health);
         state_.stop = Stop::won;
         return Reward{};
     }
@@ -78,6 +101,17 @@ std::optional<Reward> Way::end_fight(const FightState& result) {
     offer_cards();
     state_.stop = Stop::new_card;
     return reward;
+}
+
+bool Way::try_again() {
+    if (state_.stop != Stop::lost) {
+        return false;
+    }
+    ++state_.continues;
+    state_.score.add(ScorePart::continues, 1);
+    state_.health = most_health;
+    state_.stop = Stop::fight;
+    return true;
 }
 
 void Way::offer_cards() {
@@ -168,6 +202,7 @@ bool Way::leave_prize_counter() {
         return false;
     }
     ++state_.fight;
+    state_.continues = 0;
     state_.stop = Stop::fight;
     return true;
 }
