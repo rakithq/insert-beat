@@ -1,11 +1,13 @@
-// Two kinds of players for the tests of the balance. Both know all cards. A real
-// player is somewhere between them.
+// Two kinds of players for the tests of the balance, and what both do between the
+// fights. They know all cards. A real player is somewhere between them.
 #pragma once
 
 #include "rules/cards.hpp"
 #include "rules/fight.hpp"
+#include "rules/way.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bitset>
 #include <cstddef>
 #include <optional>
@@ -263,5 +265,36 @@ class CarefulPlayer {
 
     double chance_;
 };
+
+// The new cards from the best to the worst for a player with no beat, as the tables
+// of the balance show them.
+inline constexpr std::array<std::string_view, 17> best_cards{
+    "neon_glow",  "tilt_guard", "screen_saver",  "side_step",  "high_score",    "extra_life",
+    "token_toss", "double_tap", "final_round",   "heavy_kick", "laser",         "button_mash",
+    "remix",      "drum_fill",  "combo_starter", "bass_boost", "hold_the_note",
+};
+
+inline std::size_t best_place(const rules::CardOffer& offer) {
+    const auto best = std::ranges::min_element(offer, {}, [](const rules::Card& card) {
+        return std::ranges::find(best_cards, card.id) - best_cards.begin();
+    });
+    return static_cast<std::size_t>(best - offer.begin());
+}
+
+// Uses the prize counter in a sensible way: first health when it is low, then a good
+// card, and with the other tokens a Quick jab less, because the new cards are better.
+inline void visit_prize_counter(rules::Way& way) {
+    // With this health or less, the player can use all of the health that the counter
+    // sells.
+    constexpr int low_health = rules::most_health - rules::health_of_a_prize;
+    if (way.state().health <= low_health) {
+        way.buy_health();
+    }
+    way.buy_card(best_place(way.state().cards_for_sale));
+    const auto jab = std::ranges::find(way.state().pack, std::string_view("quick_jab"),
+                                       [](const rules::Card& card) { return card.id; });
+    way.take_out_card(static_cast<std::size_t>(jab - way.state().pack.begin()));
+    way.buy_health();
+}
 
 } // namespace insert_beat::test

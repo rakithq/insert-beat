@@ -89,9 +89,9 @@ TEST_CASE("each enemy has its name, its health and its actions in order") {
     Fight claw(1, {}, enemies::claw_machine);
     CHECK(actions_of(claw, 4) == "7 5 9 7");
     Fight dance(1, {}, enemies::dance_machine);
-    CHECK(actions_of(dance, 4) == "10 b8 6x2 10");
+    CHECK(actions_of(dance, 4) == "14 b8 8x2 14");
     Fight oldest(1, {}, enemies::oldest_machine);
-    CHECK(actions_of(oldest, 5) == "10 5x2 b10 15 10");
+    CHECK(actions_of(oldest, 5) == "11 7x2 b10 18 11");
 }
 
 // The hits of the enemy.
@@ -324,9 +324,9 @@ TEST_CASE("the oldest machine wakes up at 50 health") {
     play(fight, on_beat);
     end_turn(fight);
     CHECK(fight.state().enemy_health == 70);
-    CHECK(fight.state().next_action.damage == 5);
+    CHECK(fight.state().next_action.damage == 7);
     CHECK(play(fight).woke_up);
     CHECK(fight.state().enemy_health == 50);
-    CHECK(fight.state().next_action.damage == 8);
-    CHECK(text_of(end_turn(fight).hits) == "8/0 8/0");
+    CHECK(fight.state().next_action.damage == 10);
+    CHECK(text_of(end_turn(fight).hits) == "10/0 10/0");
 }

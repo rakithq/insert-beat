@@ -11,6 +11,7 @@
 #include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 #include "rules/random.hpp"
+#include "rules/way.hpp"
 #include "simulated_players.hpp"
 
 #include <algorithm>
@@ -28,11 +29,15 @@ using insert_beat::rules::Enemy;
 using insert_beat::rules::Fight;
 using insert_beat::rules::FightState;
 using insert_beat::rules::Outcome;
-using insert_beat::rules::PackOrder;
 using insert_beat::rules::PackRow;
 using insert_beat::rules::Random;
+using insert_beat::rules::Stop;
+using insert_beat::rules::Way;
+using insert_beat::test::best_cards;
+using insert_beat::test::best_place;
 using insert_beat::test::CarefulPlayer;
 using insert_beat::test::CarelessPlayer;
+using insert_beat::test::visit_prize_counter;
 namespace cards = insert_beat::rules::cards;
 namespace enemies = insert_beat::rules::enemies;
 
@@ -150,11 +155,13 @@ Averages average(std::span<const Averages> games) {
 constexpr std::uint64_t table_fight_count = 300;
 constexpr std::uint64_t way_count = 1000;
 constexpr double percent_of_chance = 0.0;
+constexpr double health_of_chance = 0.0;
 #else
 constexpr std::uint64_t table_fight_count = 40;
 constexpr std::uint64_t way_count = 100;
-// With so few fights, one or two unlucky ones are a large part.
-constexpr double percent_of_chance = 5.0;
+// With so few fights, a few unlucky ones are a large part.
+constexpr double percent_of_chance = 10.0;
+constexpr double health_of_chance = 4.0;
 #endif
 
 // How many of 100 presses are on the beat.
@@ -202,12 +209,6 @@ std::vector<PackRow> start_pack_with(std::span<const Card> more) {
     return pack;
 }
 
-bool is_in_start_pack(const Card& card) {
-    return std::ranges::any_of(insert_beat::rules::start_pack, [&](const PackRow& row) {
-        return std::string_view(row.card.id) == card.id;
-    });
-}
-
 void print_row(const char* name, const Row& row) {
     std::printf("| %-22s |", name);
     for (const Averages& result : row) {
@@ -253,18 +254,26 @@ void check_that_the_beat_helps(const Row& row) {
     }
 }
 
-void check_each_new_card(const Enemy& enemy, double least_won_with_no_beat) {
+// The least fights of 100 that a careful player must win. The player has full health
+// and only one new card, so in a real game the last fight is easier than here.
+struct LeastWon {
+    double start_pack_with_no_beat = 0.0;
+    double with_no_beat = 0.0;
+    double with_the_beat = 0.0;
+};
+
+void check_each_new_card(const Enemy& enemy, const LeastWon& least) {
     print_head(enemy.id);
     const Row start = play_enemy("start pack", {}, enemy);
     check_that_the_beat_helps(start);
-    CHECK(start.front().won_percent >= 98.0 - percent_of_chance);
+    CHECK(start.front().won_percent >= least.start_pack_with_no_beat - percent_of_chance);
     for (const Card& card : cards::all) {
         const Row row = play_enemy(card.id, std::array{card}, enemy);
-        CHECK(row.front().won_percent >= least_won_with_no_beat - percent_of_chance);
+        CHECK(row.front().won_percent >= least.with_no_beat - percent_of_chance);
         for (std::size_t kind = 1; kind < row.size(); ++kind) {
-            CHECK(row.at(kind).won_percent >= 99.0 - percent_of_chance);
+            CHECK(row.at(kind).won_percent >= least.with_the_beat - percent_of_chance);
             // One more card makes the good ones of the pack a little rarer.
-            CHECK(row.at(kind).health > start.at(kind).health - 5.0);
+            CHECK(row.at(kind).health > start.at(kind).health - 5.0 - health_of_chance);
         }
     }
 }
@@ -272,15 +281,23 @@ void check_each_new_card(const Enemy& enemy, double least_won_with_no_beat) {
 } // namespace
 
 TEST_CASE("tables: the claw machine stays fair with each new card") {
-    check_each_new_card(enemies::claw_machine, 100.0);
+    check_each_new_card(
+        enemies::claw_machine,
+        {.start_pack_with_no_beat = 100.0, .with_no_beat = 100.0, .with_the_beat = 99.0});
 }
 
 TEST_CASE("tables: the dance machine stays fair with each new card") {
-    check_each_new_card(enemies::dance_machine, 99.0);
+    check_each_new_card(
+        enemies::dance_machine,
+        {.start_pack_with_no_beat = 99.0, .with_no_beat = 99.0, .with_the_beat = 99.0});
 }
 
+// Nobody comes to the oldest machine with one new card only. The test of whole games
+// shows if a card is a trap.
 TEST_CASE("tables: the oldest machine stays fair with each new card") {
-    check_each_new_card(enemies::oldest_machine, 93.0);
+    check_each_new_card(
+        enemies::oldest_machine,
+        {.start_pack_with_no_beat = 60.0, .with_no_beat = 25.0, .with_the_beat = 88.0});
 }
 
 TEST_CASE("tables: no group of three new cards is a trap") {
@@ -316,109 +333,158 @@ TEST_CASE("tables: no group of three new cards is a trap") {
         print_head(enemy.id);
         for (const Pack& pack : packs) {
             const Row row = play_enemy(pack.name, pack.more, enemy);
-            CHECK(row.front().won_percent >= 85.0 - percent_of_chance);
-            CHECK(row.at(1).won_percent >= 98.0 - percent_of_chance);
+            const bool last = std::string_view(enemy.id) == enemies::oldest_machine.id;
+            CHECK(row.front().won_percent >= (last ? 15.0 : 99.0) - percent_of_chance);
+            CHECK(row.at(1).won_percent >= (last ? 82.0 : 99.0) - percent_of_chance);
         }
     }
 }
 
 namespace {
 
-// The new cards from the best to the worst for a player with no beat, as the tables
-// show them.
-constexpr std::array<const char*, 17> best_cards{
-    "neon_glow",  "tilt_guard", "screen_saver",  "side_step",  "high_score",    "extra_life",
-    "token_toss", "double_tap", "final_round",   "heavy_kick", "laser",         "button_mash",
-    "remix",      "drum_fill",  "combo_starter", "bass_boost", "hold_the_note",
+enum class Between : std::uint8_t {
+    nothing,
+    // One of the three new cards, and nothing from the prize counter.
+    any_card,
+    best_card,
+    // The best new card and the prize counter.
+    prize_counter,
 };
 
-enum class NewCards : std::uint8_t { none, random, best };
-
-// Three other cards that are not in the start pack, as after a real fight.
-std::array<Card, 3> offer_cards(Random& random) {
-    std::array<Card, 3> offer;
-    std::size_t count = 0;
-    while (count < offer.size()) {
-        const Card& card = cards::all.at(random.below(std::uint32_t{cards::all.size()}));
-        const auto found = std::span(offer).first(count);
-        if (!is_in_start_pack(card) && std::ranges::none_of(found, [&](const Card& other) {
-                return std::string_view(other.id) == card.id;
-            })) {
-            offer.at(count++) = card;
-        }
+void go_to_next_fight(Way& way, Between between, Random& any) {
+    switch (between) {
+    case Between::nothing:
+        way.skip_new_card();
+        break;
+    case Between::any_card:
+        way.take_new_card(any.below(3));
+        break;
+    case Between::best_card:
+        way.take_new_card(best_place(way.state().new_cards));
+        break;
+    case Between::prize_counter:
+        way.take_new_card(best_place(way.state().new_cards));
+        visit_prize_counter(way);
+        break;
     }
-    return offer;
+    way.leave_prize_counter();
 }
 
-Card choose_card(NewCards kind, Random& random) {
-    const std::array<Card, 3> offer = offer_cards(random);
-    if (kind == NewCards::random) {
-        return offer.front();
-    }
-    return *std::ranges::min_element(offer, {}, [](const Card& card) {
-        return std::ranges::find(best_cards, std::string_view(card.id)) - best_cards.begin();
-    });
-}
+struct WayRow {
+    Row row;
+    // How many games each fight ended, for each kind of presses.
+    std::array<std::array<double, enemies::all.size()>, hit_percents.size()> lost{};
+};
 
-// The three fights in a row. The health goes on, 10 health come back after each
-// fight, and the player gets one new card.
-template <typename Player> Averages play_way(std::uint64_t seed, int percent, NewCards new_cards) {
-    constexpr int health_after_a_fight = 10;
-    Random card_choice(seed);
-    std::vector<Card> more;
-    int health = insert_beat::rules::most_health;
-    Averages way;
-    for (const Enemy& enemy : enemies::all) {
-        // Each fight of each way has its own cards.
-        const std::uint64_t fight_seed = (seed * enemies::all.size()) + more.size();
-        Fight fight(fight_seed, start_pack_with(more), enemy, PackOrder::mixed, health);
-        const Averages result = play_fight<Player>(fight, fight_seed, percent);
-        way.turns += result.turns;
-        way.overdrives += result.overdrives;
-        way.won_percent = result.won_percent;
-        way.health = result.health;
+// One game with no second try. Gives its values, and counts the fight that was lost.
+template <typename Player>
+Averages play_way(std::uint64_t seed, int percent, Between between,
+                  std::array<double, enemies::all.size()>& lost,
+                  std::span<const PackRow> pack = insert_beat::rules::start_pack) {
+    Way way(seed, pack);
+    Random any(seed);
+    Averages game;
+    while (way.state().stop == Stop::fight) {
+        const std::size_t place = way.state().fight;
+        Fight fight = way.make_fight();
+        const Averages result =
+            play_fight<Player>(fight, (seed * enemies::all.size()) + place, percent);
+        game.turns += result.turns;
+        game.overdrives += result.overdrives;
+        game.won_percent = result.won_percent;
+        game.health = result.health;
         if (fight.state().outcome != Outcome::won) {
+            lost.at(place) += 1.0;
             break;
         }
-        health = std::min(fight.state().player_health + health_after_a_fight,
-                          insert_beat::rules::most_health);
-        if (new_cards != NewCards::none) {
-            more.push_back(choose_card(new_cards, card_choice));
-        }
+        way.end_fight(fight.state());
+        go_to_next_fight(way, between, any);
     }
-    return way;
+    return game;
 }
 
-template <typename Player> Row play_ways(const char* name, NewCards new_cards) {
-    Row row;
-    for (std::size_t kind = 0; kind < row.size(); ++kind) {
+template <typename Player>
+WayRow play_ways(const char* name, Between between, std::uint64_t game_count) {
+    WayRow result;
+    for (std::size_t kind = 0; kind < result.row.size(); ++kind) {
         std::vector<Averages> ways;
-        ways.reserve(way_count);
-        for (std::uint64_t seed = 0; seed < way_count; ++seed) {
-            ways.push_back(play_way<Player>(seed, hit_percents.at(kind), new_cards));
+        ways.reserve(game_count);
+        for (std::uint64_t seed = 0; seed < game_count; ++seed) {
+            ways.push_back(
+                play_way<Player>(seed, hit_percents.at(kind), between, result.lost.at(kind)));
         }
-        row.at(kind) = average(ways);
+        result.row.at(kind) = average(ways);
     }
-    print_row(name, row);
-    return row;
+    print_row(name, result.row);
+    const double part = 100.0 / static_cast<double>(game_count);
+    std::printf("| %-22s |", "  lost in fight 1 2 3");
+    for (const auto& lost : result.lost) {
+        std::printf(" %5.1f%% %5.1f%% %5.1f%% |", part * lost.at(0), part * lost.at(1),
+                    part * lost.at(2));
+    }
+    std::printf("\n");
+    return result;
 }
 
 } // namespace
 
-TEST_CASE("tables: the way through the three fights with no second try") {
-    print_head("The three fights");
-    play_ways<CarelessPlayer>("careless, no new card", NewCards::none);
-    play_ways<CarelessPlayer>("careless, any card", NewCards::random);
-    const Row careless = play_ways<CarelessPlayer>("careless, best of 3", NewCards::best);
-    play_ways<CarefulPlayer>("careful, no new card", NewCards::none);
-    const Row any = play_ways<CarefulPlayer>("careful, any card", NewCards::random);
-    const Row careful = play_ways<CarefulPlayer>("careful, best of 3", NewCards::best);
+TEST_CASE("tables: the way through the three fights with no prize counter") {
+    // It is only here to compare.
+    constexpr std::uint64_t count = way_count / 2;
+    print_head("The three fights, no prize counter");
+    play_ways<CarelessPlayer>("careless, no new card", Between::nothing, count);
+    play_ways<CarelessPlayer>("careless, any card", Between::any_card, count);
+    const Row careless =
+        play_ways<CarelessPlayer>("careless, best of 3", Between::best_card, count).row;
+    play_ways<CarefulPlayer>("careful, no new card", Between::nothing, count);
+    play_ways<CarefulPlayer>("careful, any card", Between::any_card, count);
+    const Row careful =
+        play_ways<CarefulPlayer>("careful, best of 3", Between::best_card, count).row;
     check_that_the_beat_helps(careless);
     check_that_the_beat_helps(careful);
-    // With no beat, about half of the ways of a careless player are won.
-    CHECK(careless.front().won_percent > 40.0);
-    CHECK(careless.front().won_percent < 75.0);
-    CHECK(careless.at(1).won_percent > 80.0);
-    CHECK(any.front().won_percent > 90.0);
-    CHECK(careful.front().won_percent > 97.0);
+}
+
+TEST_CASE("tables: a game with the prize counter and no second try") {
+    print_head("A game with the prize counter");
+    const WayRow careless =
+        play_ways<CarelessPlayer>("careless", Between::prize_counter, way_count);
+    const WayRow careful = play_ways<CarefulPlayer>("careful", Between::prize_counter, way_count);
+    for (const WayRow* const player : {&careless, &careful}) {
+        check_that_the_beat_helps(player->row);
+        // The claw machine teaches the game.
+        CHECK(player->lost.front().front() == 0.0);
+        CHECK(player->row.at(1).won_percent > 80.0 - percent_of_chance);
+    }
+    // With no beat, about half of the games of a careless player are won, and a careful
+    // player must take care too.
+    const double careless_won = careless.row.front().won_percent;
+    CHECK(careless_won >= 45.0 - percent_of_chance);
+    CHECK(careless_won <= 65.0 + percent_of_chance);
+    CHECK(careful.row.front().won_percent >= 85.0);
+    CHECK(careful.row.front().won_percent < 99.0);
+    CHECK(careful.row.at(1).won_percent > 98.0 - percent_of_chance);
+}
+
+// Each card is in the pack from the first fight on, as after a bad choice. The player
+// then goes on in a sensible way.
+TEST_CASE("tables: no new card is a trap in a whole game") {
+    constexpr std::uint64_t game_count = way_count / 5;
+    std::printf("\nA careful player who has this card too. Won with 0%% and 40%% on the beat.\n");
+    for (const std::string_view id : best_cards) {
+        const std::optional<Card> card = cards::find(id);
+        REQUIRE(card.has_value());
+        const std::vector<PackRow> pack = start_pack_with(std::array{*card});
+        std::array<double, 2> won{};
+        for (std::size_t kind = 0; kind < won.size(); ++kind) {
+            std::array<double, enemies::all.size()> lost{};
+            for (std::uint64_t seed = 0; seed < game_count; ++seed) {
+                const Averages game = play_way<CarefulPlayer>(seed, hit_percents.at(kind),
+                                                              Between::prize_counter, lost, pack);
+                won.at(kind) += game.won_percent / static_cast<double>(game_count);
+            }
+        }
+        std::printf("| %-22s | %5.1f%% | %5.1f%% |\n", card->id, won.front(), won.back());
+        CHECK(won.front() >= 80.0 - (2.0 * percent_of_chance));
+        CHECK(won.back() >= 95.0 - (2.0 * percent_of_chance));
+    }
 }

@@ -44,18 +44,18 @@ inline constexpr std::array<EnemyAction, 3> claw_machine_actions{
 
 inline constexpr std::array<EnemyAction, 3> dance_machine_actions{
     {
-        {.damage = 10},
+        {.damage = 14},
         {.block = 8},
-        {.damage = 6, .hits = 2},
+        {.damage = 8, .hits = 2},
     },
 };
 
 inline constexpr std::array<EnemyAction, 4> oldest_machine_actions{
     {
-        {.damage = 10},
-        {.damage = 5, .hits = 2},
+        {.damage = 11},
+        {.damage = 7, .hits = 2},
         {.block = 10},
-        {.damage = 15},
+        {.damage = 18},
     },
 };
 
