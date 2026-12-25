@@ -275,6 +275,19 @@ TEST_CASE("each prize costs its tokens and can be bought once in a visit") {
     }
 }
 
+TEST_CASE("the counter knows which card the player bought in this visit") {
+    Way way = at_counter(30, 4);
+    CHECK(!way.state().bought_card);
+    CHECK(way.buy_card(2));
+    CHECK(!way.buy_card(1));
+    CHECK(way.state().bought_card == 2);
+
+    way.leave_prize_counter();
+    way.end_fight(won(30));
+    way.skip_new_card();
+    CHECK(!way.state().bought_card);
+}
+
 TEST_CASE("a prize that costs more than the tokens tells how many are missing") {
     Way way = at_counter(30);
     REQUIRE(way.buy_card(0));

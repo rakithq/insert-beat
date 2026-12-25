@@ -74,6 +74,7 @@ std::optional<Reward> Way::end_fight(const FightState& result) {
     state_.health += reward.health;
     state_.tokens += reward.tokens + reward.overdrive_tokens;
     state_.bought = {};
+    state_.bought_card.reset();
     offer_cards();
     state_.stop = Stop::new_card;
     return reward;
@@ -142,6 +143,7 @@ bool Way::buy_card(std::size_t place) {
         return false;
     }
     state_.pack.push_back(state_.cards_for_sale.at(place));
+    state_.bought_card = place;
     return true;
 }
 

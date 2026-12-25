@@ -69,6 +69,8 @@ struct WayState {
     CardOffer cards_for_sale;
     // The prizes that the player bought in this visit, in the order of Prize.
     std::array<bool, prices.size()> bought{};
+    // The place of the bought card in cards_for_sale.
+    std::optional<std::size_t> bought_card;
 };
 
 // It has no screen, and it does not play the fights: make_fight gives the next one,
