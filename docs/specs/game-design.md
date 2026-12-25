@@ -63,6 +63,13 @@ Each enemy has one clear trick and repeats its actions in a fixed order.
 | Dance machine | 70 | 10 damage; block 8; 6 damage, 2 times | It lights two of four arrows. Only those two beats of the bar give the bonus in this turn. |
 | The oldest machine | 100 | 10 damage; 5 damage, 2 times; block 10; 15 damage | At half health it wakes up. The music changes to its second part, and each hit does 3 more damage. |
 
+- **The arrows of the dance machine** are the four beats of a bar: left, down, up and
+  right. Each turn lights another pair. A press on a dark arrow is a miss, and it turns
+  the lamps off. With the level "always on the beat", each press counts here too.
+- **The oldest machine** sleeps until it has 50 health or less, and then it is awake
+  until the end of the fight. The 3 more damage also count for the action that it shows
+  at this moment, and for each of its two small hits. They do not change its block.
+
 ## The 20 cards
 
 You start with 10 cards: 5 Quick jab, 4 Coin shield and 1 Metronome. The other
@@ -133,24 +140,53 @@ cards of the same kind add up.
 
 ### Check of the numbers
 
-A small simulation played 3,000 games for each type of player with these
-numbers. It chooses cards with simple rules, so a test with real players must
-confirm it.
+The tests of the rules play many games with two kinds of simulated players. A real
+player is somewhere between them, so a test with real players must confirm the numbers.
 
-| Cards on the beat | Games won with no "Continue?" | Average turns in a game | Overdrives in a game |
-| --- | --- | --- | --- |
-| Never | 56% | 21 | 0 |
-| 40% (random presses) | 83% | 17 | 0.5 |
-| 70% | 97% | 14 | 2.6 |
-| 95% | 99.6% | 12 | 5.1 |
+- The **careless** player looks at one card at a time, wants much damage, and often
+  forgets to block.
+- The **careful** player compares all ways to play the hand, and blocks what the enemy
+  shows.
 
-All simulated games reached the end. A player who never hits the beat needed at
-most 3 "Continue?" screens.
+This table shows the way through the three fights with no "Continue?". The health goes
+on, 10 health come back after each fight, and the player takes the best of 3 new cards.
+The prize counter is not in it, so the real game will be easier. Each number comes from
+1,000 games.
 
-The tests of the rules also play many single fights with each new card and check
-these promises: with each new card, a player who never hits the beat wins against the
-claw machine. With the start pack, a player who hits the beat more often needs fewer
-turns and keeps more health.
+| Cards on the beat | Won, careless | Won, careful | Average turns | Overdrives |
+| --- | --- | --- | --- | --- |
+| Never | 59.8% | 99.6% | 23 | 0 |
+| 40% (random presses) | 91.3% | 100% | 20 | 1.0 |
+| 70% | 99.5% | 100% | 16 | 5.2 |
+| 95% | 100% | 100% | 14 | 9.1 |
+
+The turns and the overdrives are of the careful player. Random presses hit a lit arrow
+of the dance machine only half as often, so there they count as 20%.
+
+What the tables say:
+
+- **The beat always helps.** Against each enemy, more cards on the beat mean fewer turns
+  and more health left.
+- **It is fair with no beat.** Careless play then wins about half of the games: 60% with
+  the best of 3 new cards, 36% with any of them, and 24% with no new card. With good
+  blocks, nearly each game is won.
+- **No new card is a trap.** Each card was in 300 fights against each enemy. A careful
+  player with no beat then wins each fight against the first two enemies, and at least
+  95% against the oldest machine. Hold the note and Bass boost are the weakest cards for
+  this player, because they work only with the beat. From 40% on the beat, no new card
+  costs more than 5 health.
+- **Cards that block are strong** for a player with no beat, above all Neon glow and
+  Tilt guard.
+
+An older test showed that Combo starter, Drum fill and Remix together win much less than
+the start pack. A large part of this came from the simulated player, who looked at one
+card at a time. With no beat, the careful player with these three cards still wins 93%
+of the fights against the oldest machine, but with less health left (12, and 22 with
+the start pack). From 40% on the beat, this player wins all of them. So no number
+changed.
+
+To see all tables, run `insert_beat_rules_tests tables`. The same tests fail when a new
+number breaks one of these promises.
 
 ## From fight to fight
 

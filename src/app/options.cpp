@@ -1,6 +1,7 @@
 #include "app/options.hpp"
 
 #include "rules/cards.hpp"
+#include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 
 #include <algorithm>
@@ -30,11 +31,12 @@ template <class Number> std::optional<Number> read_number(std::string_view text)
     return result.ec == std::errc{} && result.ptr == end ? std::optional(number) : std::nullopt;
 }
 
-std::string names_of_all_cards() {
+// The names of all cards or of all enemies.
+template <class Table> std::string names_of(const Table& table) {
     std::string names;
-    for (const rules::Card& card : rules::cards::all) {
+    for (const auto& row : table) {
         names += names.empty() ? "" : ", ";
-        names += card.id;
+        names += row.id;
     }
     return names;
 }
@@ -57,12 +59,23 @@ std::string read_cards(std::string_view names, Options& options) {
         const std::optional<rules::Card> card = rules::cards::find(name);
         if (!card) {
             return std::format("--cards: there is no card \"{}\". The cards are: {}", name,
-                               names_of_all_cards());
+                               names_of(rules::cards::all));
         }
         options.pack.push_back({.card = *card, .count = 1});
         more = comma < names.size();
         names.remove_prefix(more ? comma + 1 : comma);
     }
+    return {};
+}
+
+// Reads the name of an enemy. Gives the text of the problem, or an empty text.
+std::string read_enemy(std::string_view name, Options& options) {
+    const std::optional<rules::Enemy> enemy = rules::enemies::find(name);
+    if (!enemy) {
+        return std::format("--enemy: there is no enemy \"{}\". The enemies are: {}", name,
+                           names_of(rules::enemies::all));
+    }
+    options.enemy = *enemy;
     return {};
 }
 
@@ -99,8 +112,10 @@ std::expected<Options, std::string> read_options(std::span<const char* const> ar
         if (index == arguments.size()) {
             return std::unexpected(std::string());
         }
-        if (name == "--cards") {
-            if (std::string problem = read_cards(arguments[index], options); !problem.empty()) {
+        if (name == "--cards" || name == "--enemy") {
+            std::string problem = name == "--cards" ? read_cards(arguments[index], options)
+                                                    : read_enemy(arguments[index], options);
+            if (!problem.empty()) {
                 return std::unexpected(std::move(problem));
             }
         } else if (!read_value(name, arguments[index], options)) {

@@ -9,14 +9,22 @@ interactive music) together in a real game.
 
 ![The title screen: a pink neon sign with the name of the game, and the buttons Play, Settings and Quit](docs/images/title-screen.png)
 
-> **Status: in work.** You can play one full fight against the claw machine, with
-> music, and your cards are stronger on the beat. A short test fits the beat to your
-> speakers or headphones. All 20 cards work, but you start with the first 3 kinds, and
-> the prize counter that gives you the others is not there yet. To play with them
-> now, use the option `--cards`. See [the game design](docs/specs/game-design.md)
-> for the plan.
+> **Status: in work.** You can fight all three machines with music, and your cards are
+> stronger on the beat. A short test fits the beat to your speakers or headphones. The
+> way from one fight to the next is not there yet: "Play" starts the fight against the
+> claw machine, and the option `--enemy` starts the other two. All 20 cards work, but
+> you start with the first 3 kinds, and the prize counter that gives you the others is
+> not there yet. To play with them now, use the option `--cards`. See
+> [the game design](docs/specs/game-design.md) for the plan.
 
 ![The first fight: a claw machine with angry eyes, the health of both sides, the ring that shows the beat, four lamps and a hand of cards with their bonus for the beat](docs/images/fight.png)
+
+The dance machine lights two of its four arrows, and only those two beats count. The
+oldest machine sleeps until you take half of its health.
+
+![The fight against the dance machine: two of four arrows on its body are lit, and the marks that run to the ring are arrows too](docs/images/dance-machine.png)
+
+![The fight against the oldest machine: it is awake, with angry eyes, a large mouth with teeth and red light](docs/images/oldest-machine.png)
 
 ## Build and play
 
@@ -56,6 +64,7 @@ These options are for tests and pictures:
 | Option | What it does |
 | --- | --- |
 | `--fight` | Starts with the fight, not with the title screen |
+| `--enemy dance_machine` | Each fight is against this enemy: `claw_machine`, `dance_machine` or `oldest_machine` |
 | `--cards laser,remix,remix` | Starts each fight with exactly these cards, and you draw them in this order. `--cards all` gives you one of each card, mixed |
 | `--seed 7` | Gives the first fight this seed, so its cards always come in the same order |
 | `--screenshot fight.png` | Saves a picture of the first screen, with no window |
@@ -64,7 +73,7 @@ These options are for tests and pictures:
 The names for `--cards` are the names in
 [the list of the 20 cards](docs/specs/game-design.md#the-20-cards) in small letters,
 with `_` for each space: `quick_jab`, `button_mash`, `hold_the_note` and so on. With
-a wrong name, the game does not start and shows all names.
+a wrong name of a card or an enemy, the game does not start and shows all names.
 
 ### Play on the beat
 
@@ -118,8 +127,8 @@ When the file is damaged or gone, the game starts as at the first time. With
 `cmake --workflow --preset rules` builds and tests only the rules. It needs no
 SDL3 and downloads nothing.
 
-The tests also play thousands of fights with players who hit the beat never, or with
-40%, 70% or 95% of their cards. To see the tables, run
+The tests also play thousands of fights against all three enemies, with players who
+hit the beat never, or with 40%, 70% or 95% of their cards. To see the tables, run
 `build/release/tests/insert_beat_rules_tests tables`.
 
 The code follows the

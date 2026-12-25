@@ -4,9 +4,11 @@
 #include "game/screen.hpp"
 #include "rakit_ui.h"
 #include "rules/cards.hpp"
+#include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -60,11 +62,28 @@ constexpr float overdrive_time = 4.0F;
 constexpr float verdict_time = 0.8F;
 // The seconds that the number of a hit shows. fight.css has the same time.
 constexpr float hit_time = 0.9F;
-// The seconds from one hit of a card to the next one when no music plays.
+// The seconds from one hit to the next one when no music plays: the hits of a card
+// and the ones of the enemy.
 constexpr float quarter_beat = 0.125F;
-// The next hit does not wait for longer than this when the audio device takes no
-// sound any more.
-constexpr float most_wait = 0.5F;
+constexpr float whole_beat = 0.5F;
+// The seconds that the machine is near the player at each hit. It is less than a
+// beat, so the player sees each jump.
+constexpr float jump_time = 0.3F;
+constexpr float wake_time = 1.6F;
+
+// The names of the arrows of the four beats in a bar.
+constexpr std::array<const char*, rules::beats_in_a_bar> arrow_names{"left", "down", "up", "right"};
+
+// Tells if the next hit can start its sound `seconds` after the sound of the hit
+// before it. With music, the next sound waits for its own place on the beat, but it
+// can start only after the one before it. `pause` is the time with no music.
+bool can_follow(const Audio& audio, Audio::Cue& sound, float seconds, float pause) {
+    // The next hit does not wait for longer when the audio device takes no sound any
+    // more.
+    constexpr float more_wait = 0.5F;
+    return sound.on_music ? audio.has_started(sound) || seconds >= pause + more_wait
+                          : seconds >= pause;
+}
 
 const char* name_of(rules::CardKind kind) noexcept {
     switch (kind) {
@@ -122,11 +141,14 @@ void bind_card(rkui_item* item, const rules::Card& card, const rules::Powers& po
                    sum_of(bonus.powers));
 }
 
-const char* verdict_on(const rules::PlayedCard& played) noexcept {
+const char* verdict_on(const rules::PlayedCard& played, Audio::Press press) noexcept {
     if (played.overdrive) {
         return "overdrive";
     }
-    return played.on_beat ? "on_beat" : "missed";
+    if (played.on_beat) {
+        return "on_beat";
+    }
+    return press == Audio::Press::on_dark_beat ? "dark_beat" : "missed";
 }
 
 } // namespace
@@ -203,13 +225,38 @@ rkui_list FightScreen::make_mark_list() {
         // Both in rem. fight.css has the size of the ring.
         constexpr float ring = 1.2F;
         constexpr float beat_width = 4.0F;
-        const std::uint32_t place_on_side = place / 2;
-        const float beats = static_cast<float>(place_on_side + 1) -
-                            static_cast<const FightScreen*>(screen)->beat_.value_or(0.0F);
+        // A dark mark is also smaller. fight.css has its size.
+        constexpr float dark = 0.6F;
+        const auto& fight = *static_cast<const FightScreen*>(screen);
+        const Audio::Beat now = fight.beat_.value_or(Audio::Beat{});
+        const std::uint32_t beats_away = (place / 2) + 1;
+        const float beats = static_cast<float>(beats_away) - now.fraction;
         const float side = place % 2 == 0 ? 1.0F : -1.0F;
+        const std::size_t beat = (now.place + beats_away) % rules::beats_in_a_bar;
+        const bool lit = fight.shown_.lit_beats.at(beat);
         bind_value(item, "place", static_cast<std::int32_t>(place));
         bind_value(item, "x", side * (ring + (beat_width * beats)));
-        bind_value(item, "opacity", 1.0F - (beats / static_cast<float>(marks_on_a_side)));
+        bind_value(item, "opacity",
+                   (lit ? 1.0F : dark) * (1.0F - (beats / static_cast<float>(marks_on_a_side))));
+        bind_value(item, "arrow", arrow_names.at(beat));
+        bind_value(item, "lit", lit);
+    };
+    return list;
+}
+
+rkui_list FightScreen::make_arrow_list() {
+    rkui_list list{};
+    list.user_data = this;
+    list.count = [](void* screen) {
+        return static_cast<const FightScreen*>(screen)->has_arrows_
+                   ? static_cast<std::uint32_t>(arrow_names.size())
+                   : 0U;
+    };
+    list.bind_item = [](void* screen, std::uint32_t place, rkui_item* item) {
+        const auto& fight = *static_cast<const FightScreen*>(screen);
+        bind_value(item, "name", arrow_names.at(place));
+        bind_value(item, "lit", fight.shown_.lit_beats.at(place));
+        bind_value(item, "now", fight.beat_ && fight.beat_->place == place);
     };
     return list;
 }
@@ -222,7 +269,7 @@ std::unique_ptr<Screen> FightScreen::create(rkui_context* ui, Audio& audio,
 
 FightScreen::FightScreen(rkui_context* ui, Audio& audio, rules::Fight fight)
     : Screen(ui, "fight"), audio_(&audio), fight_(std::move(fight)), shown_(fight_.state()),
-      most_enemy_health_(shown_.enemy_health) {
+      most_enemy_health_(shown_.enemy_health), has_arrows_(fight_.enemy().lights_two_beats) {
     bind_values();
     bind_lists();
     add_functions();
@@ -241,9 +288,15 @@ void FightScreen::bind_values() {
     bind("most_enemy_health", &most_enemy_health_);
     bind("enemy_block", &enemy_block_);
     bind("enemy_percent", &enemy_percent_);
-    bind("next_damage", &shown_.next_action.damage);
-    bind("next_block", &shown_.next_action.block);
-    bind("next_grab", &shown_.next_action.grab);
+    bind("enemy", fight_.enemy().id);
+    bind("enemy_awake", &enemy_awake_);
+    bind("enemy_wakes", &enemy_wakes_);
+    bind("has_arrows", &has_arrows_);
+    bind("arrows_count", &arrows_count_);
+    bind("next_damage", &next_action_.damage);
+    bind("next_hits", &next_action_.hits);
+    bind("next_block", &next_action_.block);
+    bind("next_grab", &next_action_.grab);
     bind("next_on_beat", &shown_.next_on_beat);
     bind("lamps", &lamps_);
     bind("beat_rests", &beat_rests_);
@@ -252,6 +305,7 @@ void FightScreen::bind_values() {
     bind("players_turn", &players_turn_);
     bind("above_end_turn", above_end_turn_.data());
     bind("enemy_hits", &enemy_hits_);
+    bind("machine_jumps", &machine_jumps_);
     bind("enemy_takes", &enemy_takes_);
     bind("over", &over_);
     bind("won", &won_);
@@ -310,6 +364,7 @@ void FightScreen::bind_lists() {
     };
     bind("verdicts", verdict);
     bind("marks", make_mark_list());
+    bind("arrows", make_arrow_list());
 
     bind("effects", make_effect_list());
 
@@ -369,14 +424,17 @@ void FightScreen::advance(float delta_time) {
             next_step();
         }
     }
-    if (step_ == Step::enemy_swings && audio_->is_heard(enemy_sound_)) {
-        next_step();
+    jump_time_left_ -= delta_time;
+    wake_time_left_ -= delta_time;
+    if (step_ == Step::enemy_swings) {
+        run_enemy_hits(delta_time);
     }
     overdrive_time_left_ = std::max(overdrive_time_left_ - delta_time, 0.0F);
     audio_->set_layers(overdrive_time_left_ > 0.0F ? all_layers : fight_.state().lamps);
     verdict_time_left_ = std::max(verdict_time_left_ - delta_time, 0.0F);
     start_next_hits(delta_time);
     show_heard_hits();
+    show_enemy();
     show_beat();
     show_effects();
     hand_changed_ = false;
@@ -390,7 +448,6 @@ void FightScreen::advance(float delta_time) {
     const std::string above = card ? std::format("#card-{}", *card) : "auto";
     above_end_turn_.fill('\0');
     above.copy(above_end_turn_.data(), above_end_turn_.size() - 1);
-    enemy_hits_ = step_ == Step::enemy_hits;
     enemy_takes_ = step_ == Step::enemy_takes;
     over_ = step_ == Step::over;
     won_ = shown_.outcome == rules::Outcome::won;
@@ -399,12 +456,12 @@ void FightScreen::advance(float delta_time) {
 void FightScreen::show_beat() {
     verdict_shows_ = verdict_time_left_ > 0.0F;
     lamps_ = overdrive_shows_ && verdict_shows_ ? rules::cards_for_overdrive : fight_.state().lamps;
-    beat_ = audio_->beat_fraction();
+    beat_ = audio_->beat();
     beat_rests_ = !beat_;
     // The ring is bright on the beat and gets dark until the next one. At 120
     // beats per minute, it lights up 2 times in a second. More could hurt people
     // with photosensitive epilepsy.
-    const float to_next = beat_ ? 1.0F - *beat_ : 0.0F;
+    const float to_next = beat_ ? 1.0F - beat_->fraction : 0.0F;
     ring_glow_ = to_next * to_next;
     constexpr float growth = 0.12F;
     ring_size_ = 1.0F + (growth * ring_glow_);
@@ -425,9 +482,7 @@ void FightScreen::start_hits(const rules::PlayedCard& played, const Audio::Cue& 
 void FightScreen::start_next_hits(float delta_time) {
     for (WaitingHits& waiting : waiting_hits_) {
         waiting.seconds += delta_time;
-        const bool is_time = waiting.last_sound.on_music ? audio_->has_started(waiting.last_sound)
-                                                         : waiting.seconds >= quarter_beat;
-        if (!is_time && waiting.seconds < most_wait) {
+        if (!can_follow(*audio_, waiting.last_sound, waiting.seconds, quarter_beat)) {
             continue;
         }
         const rules::EnemyHit hit = waiting.hits.front();
@@ -445,6 +500,9 @@ void FightScreen::show_heard_hits() {
             return false;
         }
         show_number(hits_on_enemy_, coming.hit.damage, coming.hit.from_bass);
+        if (coming.hit.wakes) {
+            wake_enemy();
+        }
         return true;
     });
     // Until the player hears a hit, the enemy still has what the hit takes.
@@ -460,6 +518,25 @@ void FightScreen::show_heard_hits() {
     for (const WaitingHits& waiting : waiting_hits_) {
         std::ranges::for_each(waiting.hits, add);
     }
+}
+
+void FightScreen::wake_enemy() {
+    enemy_awake_ = true;
+    wake_time_left_ = wake_time;
+    // A card after the one that woke the enemy can win before the player hears that
+    // hit. Then the music of the end goes on.
+    if (fight_.state().outcome == rules::Outcome::open) {
+        audio_->wake_fight_music();
+    }
+}
+
+void FightScreen::show_enemy() {
+    next_action_ = shown_.awake && !enemy_awake_ ? sleeping_action_ : shown_.next_action;
+    enemy_wakes_ = wake_time_left_ > 0.0F;
+    machine_jumps_ = jump_time_left_ > 0.0F;
+    enemy_hits_ =
+        step_ == Step::enemy_hits || (step_ == Step::enemy_swings && heard_enemy_hits_ > 0);
+    arrows_count_ = has_arrows_ && audio_->needs_beat();
 }
 
 std::string FightScreen::focus_target() const {
@@ -500,9 +577,15 @@ void FightScreen::press_card(std::size_t place) {
         return;
     }
     chosen_.reset();
-    const std::optional<rules::PlayedCard> played = fight_.play(place, audio_->pressed_on_beat());
+    const Audio::Press press = audio_->press_on(shown_.lit_beats);
+    const rules::EnemyAction next_action = shown_.next_action;
+    const std::optional<rules::PlayedCard> played =
+        fight_.play(place, press == Audio::Press::on_beat);
     if (!played) {
         return;
+    }
+    if (played->woke_up) {
+        sleeping_action_ = next_action;
     }
     hand_changed_ = true;
     shown_ = fight_.state();
@@ -510,7 +593,7 @@ void FightScreen::press_card(std::size_t place) {
     if (played->card.health > 0 && shown_.outcome == rules::Outcome::open) {
         show_number(new_health_, played->health);
     }
-    verdict_ = verdict_on(*played);
+    verdict_ = verdict_on(*played, press);
     verdict_time_left_ = verdict_time;
     overdrive_shows_ = played->overdrive;
     if (played->overdrive) {
@@ -546,23 +629,49 @@ void FightScreen::end_the_fight(float time) {
     go_to(Step::ends, time);
 }
 
+void FightScreen::run_enemy_hits(float delta_time) {
+    const bool blocks = enemy_turn_.hits.empty();
+    const std::size_t count = blocks ? 1 : enemy_turn_.hits.size();
+    enemy_sound_age_ += delta_time;
+    if (enemy_sounds_.empty() ||
+        (enemy_sounds_.size() < count &&
+         can_follow(*audio_, enemy_sounds_.back(), enemy_sound_age_, whole_beat))) {
+        enemy_sounds_.push_back(audio_->play(blocks ? "block" : "enemy_hit"));
+        enemy_sound_age_ = 0.0F;
+    }
+    while (heard_enemy_hits_ < enemy_sounds_.size() &&
+           audio_->is_heard(enemy_sounds_[heard_enemy_hits_])) {
+        show_enemy_hit(heard_enemy_hits_);
+        ++heard_enemy_hits_;
+    }
+    if (heard_enemy_hits_ == count) {
+        shown_.block = 0;
+        shown_.enemy_block = fight_.state().enemy_block;
+        go_to(Step::enemy_hits, step_time);
+    }
+}
+
+void FightScreen::show_enemy_hit(std::size_t place) {
+    jump_time_left_ = jump_time;
+    if (place < enemy_turn_.hits.size()) {
+        const rules::PlayerHit& hit = enemy_turn_.hits[place];
+        shown_.player_health -= hit.damage;
+        shown_.block -= hit.blocked;
+        show_number(hits_on_player_, hit.damage);
+    }
+}
+
 void FightScreen::next_step() {
     switch (step_) {
     case Step::player:
+    // These two do not end after a fixed time.
+    case Step::enemy_swings:
     case Step::over:
         break;
     case Step::enemy_waits:
-        enemy_sound_ = audio_->play(shown_.next_action.damage > 0 ? "enemy_hit" : "block");
+        enemy_sounds_.clear();
+        heard_enemy_hits_ = 0;
         go_to(Step::enemy_swings);
-        break;
-    case Step::enemy_swings:
-        shown_.player_health = fight_.state().player_health;
-        shown_.block = 0;
-        shown_.enemy_block = fight_.state().enemy_block;
-        if (shown_.next_action.damage > 0) {
-            show_number(hits_on_player_, enemy_turn_.damage);
-        }
-        go_to(Step::enemy_hits, step_time);
         break;
     case Step::enemy_hits:
         if (fight_.state().outcome != rules::Outcome::open) {

@@ -381,7 +381,7 @@ TEST_CASE("the player sees the health that Extra life gives") {
 
 TEST_CASE("the block of an enemy shows, and a hit takes it away first") {
     static constexpr std::array<EnemyAction, 1> actions{{{.damage = 0, .block = 8}}};
-    static constexpr Enemy guard{.health = 40, .actions = actions};
+    static constexpr Enemy guard{.id = "claw_machine", .health = 40, .actions = actions};
     TestGameOptions options =
         with_cards({"quick_jab", "laser", "button_mash", "button_mash", "coin_shield"});
     options.enemy = &guard;
@@ -394,7 +394,7 @@ TEST_CASE("the block of an enemy shows, and a hit takes it away first") {
     game.click("end-turn");
     wait(game, enemy_time);
     CHECK(game.text_of("player-health") == "50 / 50");
-    CHECK(!game.shows("player-hit"));
+    CHECK(!game.shows("player-hit-0"));
     CHECK(game.text_of("enemy-block") == "Block 8");
     const auto play_card = [&](std::string_view name) {
         play(game, game.first(std::format(".card.{}", name)));

@@ -5,6 +5,7 @@
 #include "game/screen.hpp"
 #include "rakit_ui.h"
 #include "rules/cards.hpp"
+#include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 
 #include <array>
@@ -41,7 +42,7 @@ class FightScreen final : public Screen {
     enum class Step : std::uint8_t {
         player,
         enemy_waits,
-        // Until the player hears the hit of the enemy.
+        // Until the player hears the last hit of the enemy.
         enemy_swings,
         enemy_hits,
         enemy_takes,
@@ -53,6 +54,13 @@ class FightScreen final : public Screen {
     void go_to(Step step, float time = 0.0F) noexcept;
     // Goes on when a step is over.
     void next_step();
+    // Starts the sound of each hit of the enemy, and shows each hit when the player
+    // hears it.
+    void run_enemy_hits(float delta_time);
+    void show_enemy_hit(std::size_t place);
+    // The player heard the hit that woke the enemy up.
+    void wake_enemy();
+    void show_enemy();
     void show_new_turn();
     void end_the_fight(float time);
     [[nodiscard]] bool can_pay(const rules::Card& card) const noexcept;
@@ -97,6 +105,7 @@ class FightScreen final : public Screen {
     [[nodiscard]] rkui_list make_effect_list();
     void show_beat();
     [[nodiscard]] rkui_list make_mark_list();
+    [[nodiscard]] rkui_list make_arrow_list();
     void bind_values();
     void bind_lists();
     void add_functions();
@@ -112,7 +121,18 @@ class FightScreen final : public Screen {
     // The player pressed a card away, and the UI still has the hand from before it.
     bool hand_changed_ = false;
     rules::EnemyTurn enemy_turn_;
-    Audio::Cue enemy_sound_;
+    // The sounds of the hits in this turn, and the age of the last one. An action
+    // with no hit has one sound too.
+    std::vector<Audio::Cue> enemy_sounds_;
+    float enemy_sound_age_ = 0.0F;
+    std::size_t heard_enemy_hits_ = 0;
+    // As long as this time runs, the machine jumps at the player.
+    float jump_time_left_ = 0.0F;
+    // As long as this time runs, a sign tells that the enemy woke up.
+    float wake_time_left_ = 0.0F;
+    // What the enemy planned before it woke up. It shows until the player hears the
+    // hit that woke it.
+    rules::EnemyAction sleeping_action_;
     // As long as this time runs, an overdrive keeps all layers of the music.
     float overdrive_time_left_ = 0.0F;
     Step step_ = Step::player;
@@ -122,7 +142,7 @@ class FightScreen final : public Screen {
     // A number shows for less than this number of quarters of a beat.
     static constexpr std::size_t most_hits = 8;
     std::vector<Number> hits_on_enemy_ = std::vector<Number>(most_hits);
-    std::vector<Number> hits_on_player_ = std::vector<Number>(1);
+    std::vector<Number> hits_on_player_ = std::vector<Number>(2);
     std::vector<Number> new_health_ = std::vector<Number>(2);
 
     // A small sign next to the player. The name is the one of its card.
@@ -139,7 +159,7 @@ class FightScreen final : public Screen {
     // The last card was an overdrive.
     bool overdrive_shows_ = false;
     // Nothing when no music plays.
-    std::optional<float> beat_;
+    std::optional<Audio::Beat> beat_;
 
     // Values for the HTML that come from the others.
     std::int32_t lamps_ = 0;
@@ -150,6 +170,13 @@ class FightScreen final : public Screen {
     std::int32_t enemy_health_ = 0;
     std::int32_t most_enemy_health_;
     std::int32_t enemy_block_ = 0;
+    rules::EnemyAction next_action_;
+    bool enemy_awake_ = false;
+    bool enemy_wakes_ = false;
+    bool machine_jumps_ = false;
+    // Each beat has an arrow, and only the lit ones count.
+    bool has_arrows_;
+    bool arrows_count_ = false;
     // The energy that has no light.
     std::int32_t more_energy_ = 0;
     float player_percent_ = 0.0F;

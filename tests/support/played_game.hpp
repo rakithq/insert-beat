@@ -6,6 +6,7 @@
 #include "rakit_audio.h"
 #include "rakit_audio_debug.h"
 #include "rakit_test.hpp"
+#include "rules/enemies.hpp"
 #include "test_game.hpp"
 
 #include <algorithm>
@@ -30,6 +31,7 @@ struct PlayedGameOptions {
     // The cards of the player in this order. Empty: the start pack, mixed.
     // NOLINTNEXTLINE(readability-redundant-member-init): GCC warns without it.
     std::vector<std::string_view> cards{};
+    const rules::Enemy* enemy = nullptr;
 };
 
 class PlayedGame {
@@ -46,6 +48,7 @@ class PlayedGame {
               .clock = {.user_data = this, .now = read_clock},
               .settings = options.settings,
               .cards = options.cards,
+              .enemy = options.enemy,
           }),
           output_delay_(options.output_delay) {
         if (game.game != nullptr) {
@@ -178,7 +181,7 @@ class PlayedGame {
         CHECK(rkau_music_get_beat(game.game->audio(), clock_time(now()), &beat) == RKAU_OK);
         rkau_music_id music = 0;
         CHECK(rkau_music_find(game.game->audio(), "fight", 5, &music) == RKAU_OK);
-        for (const std::string_view name : {"fill", "battle", "end"}) {
+        for (const std::string_view name : {"fill", "battle", "battle_awake", "end"}) {
             rkau_music_section_id id = 0;
             CHECK(rkau_music_find_section(game.game->audio(), music, name.data(), name.size(),
                                           &id) == RKAU_OK);

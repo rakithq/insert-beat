@@ -108,6 +108,25 @@ curves = [{ param = "lamps", target = "volume_db", points = [[1, -96], [1.3, -24
 sound = "music/battle_4_overdrive.ogg"
 curves = [{ param = "lamps", target = "volume_db", points = [[2, -96], [2.3, -24], [3, 0]] }]
 
+# The second part, from the moment on at which the oldest machine wakes up.
+[music.fight.sections.battle_awake]
+bars = 8
+
+[[music.fight.sections.battle_awake.layers]]
+sound = "music/battle_awake_1_drums.ogg"
+
+[[music.fight.sections.battle_awake.layers]]
+sound = "music/battle_awake_2_stabs.ogg"
+curves = [{ param = "lamps", target = "volume_db", points = [[0, -96], [0.3, -24], [1, 0]] }]
+
+[[music.fight.sections.battle_awake.layers]]
+sound = "music/battle_awake_3_lead.ogg"
+curves = [{ param = "lamps", target = "volume_db", points = [[1, -96], [1.3, -24], [2, 0]] }]
+
+[[music.fight.sections.battle_awake.layers]]
+sound = "music/battle_awake_4_overdrive.ogg"
+curves = [{ param = "lamps", target = "volume_db", points = [[2, -96], [2.3, -24], [3, 0]] }]
+
 [music.fight.sections.end]
 bars = 4
 loop = false

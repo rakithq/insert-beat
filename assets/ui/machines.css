@@ -1,0 +1,167 @@
+/* The three machines. FightScreen moves them. */
+.enemy-name { position: absolute; left: 20rem; top: 0.7rem; width: 24rem; text-align: center;
+              font-size: 1.4rem; font-weight: bold; text-shadow: 0 0 0.6rem #ff2e88; }
+.machine { position: absolute; left: 25.6rem; top: 3rem; width: 12.8rem; height: 18.6rem;
+           box-sizing: border-box; background-color: #2a1048; border: 0.25rem solid var(--pink);
+           border-radius: 1rem;
+           box-shadow: 0 0 1.6rem #ff2e88aa, inset 0 0 1.2rem #ff2e8855;
+           transition: transform 0.12s; }
+.machine.jumps { transform: translateY(1rem) scale(1.05); }
+
+/* The claw machine. */
+.panel { position: absolute; left: 0.6rem; right: 0.6rem; top: 0.6rem; height: 3.4rem;
+         background-color: var(--yellow); border-radius: 0.6rem; overflow: hidden; }
+.eye { position: absolute; top: 1.1rem; width: 2.2rem; height: 1.3rem; background-color: #1a0d3d;
+       border-radius: 0.2rem 0.2rem 1.1rem 1.1rem; }
+.eye.left { left: 2.2rem; transform: rotate(14deg); }
+.eye.right { right: 2.2rem; transform: rotate(-14deg); }
+.glass { position: absolute; left: 0.6rem; right: 0.6rem; top: 4.6rem; height: 8.4rem;
+         background-color: #0e3a52; border: 0.18rem solid var(--turquoise); border-radius: 0.5rem;
+         box-shadow: inset 0 0 1.2rem #2ff3e066; overflow: hidden; }
+.toy { position: absolute; width: 2.2rem; height: 2.2rem; border-radius: 50%; }
+.toy.one { left: 0.3rem; bottom: -0.3rem; background-color: var(--pink); }
+.toy.two { left: 2.2rem; bottom: -0.6rem; background-color: var(--yellow); }
+.toy.three { left: 4.2rem; bottom: -0.2rem; background-color: #9b5de5; }
+.toy.four { left: 6.3rem; bottom: -0.5rem; background-color: #ff9f43; }
+.toy.five { left: 8.3rem; bottom: -0.3rem; background-color: var(--turquoise); }
+.claw { position: absolute; left: 3.37rem; top: -3.4rem; width: 4rem; height: 7rem;
+        transition: transform 0.3s; }
+.claw.down { transform: translateY(2rem); }
+.rope { position: absolute; left: 1.85rem; top: 0; width: 0.3rem; height: 4.6rem;
+        background-color: #f4ecff; }
+.hub { position: absolute; left: 1.1rem; top: 4.4rem; width: 1.8rem; height: 0.7rem;
+       background-color: #f4ecff; border-radius: 0.3rem; }
+.finger { position: absolute; top: 4.9rem; width: 0.35rem; height: 1.7rem;
+          background-color: #f4ecff; border-radius: 0.2rem; }
+.finger.left { left: 0.85rem; transform: rotate(24deg); }
+.finger.right { right: 0.85rem; transform: rotate(-24deg); }
+.small-card { position: absolute; left: 1.35rem; top: 5.2rem; width: 1.3rem; height: 1.75rem;
+              background-color: #1c0f3f; border: 0.14rem solid var(--kind); border-radius: 0.2rem; }
+.controls { position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; height: 3.2rem;
+            background-color: #4a1a6b; border-radius: 0.5rem; }
+.stick { position: absolute; left: 2.35rem; top: 1rem; width: 0.4rem; height: 1.8rem;
+         background-color: #c9b8e0; }
+.knob { position: absolute; left: 1.85rem; top: 0.3rem; width: 1.4rem; height: 1.4rem;
+        background-color: #ff3b4e; border-radius: 50%; }
+.slit { position: absolute; right: 1.6rem; top: 1.4rem; width: 2.6rem; height: 0.7rem;
+        background-color: #0d0720; border: 0.1rem solid var(--yellow); border-radius: 0.2rem; }
+
+/* An arrow points up, and its class turns it. */
+.arrow { --light: #6a5590; }
+.arrow.left { transform: rotate(-90deg); }
+.arrow.down { transform: rotate(180deg); }
+.arrow.right { transform: rotate(90deg); }
+.lit .arrow.left { --light: var(--pink); }
+.lit .arrow.down { --light: var(--turquoise); }
+.lit .arrow.up { --light: var(--yellow); }
+.lit .arrow.right { --light: #7dff9b; }
+.shaft { position: absolute; left: 39%; width: 22%; top: 25%; bottom: 8%; border-radius: 0.1rem;
+         background-color: var(--light); }
+.tip { position: absolute; left: 21%; width: 58%; top: 17%; height: 58%; box-sizing: border-box;
+       border-top: 0.32rem solid var(--light); border-left: 0.32rem solid var(--light);
+       transform: rotate(45deg); }
+.dark .tip { border-width: 0.18rem 0 0 0.18rem; }
+
+/* The dance machine: two towers of speakers, a screen with bars, and the arrows. */
+.machine.dance { background-color: #0f2350; border-color: var(--turquoise);
+                 box-shadow: 0 0 1.6rem #2ff3e0aa, inset 0 0 1.2rem #2ff3e055; }
+.tower { position: absolute; top: 2.6rem; width: 1.9rem; height: 14.6rem; box-sizing: border-box;
+         background-color: #140a30; border: 0.2rem solid var(--turquoise); border-radius: 0.5rem; }
+.tower.left { left: -2.1rem; }
+.tower.right { right: -2.1rem; }
+.speaker { position: absolute; left: 0.15rem; width: 1.2rem; height: 1.2rem; box-sizing: border-box;
+           border-radius: 50%; background-color: #2a1458; border: 0.2rem solid #54407a; }
+.speaker.one { top: 0.8rem; }
+.speaker.two { top: 5.2rem; }
+.speaker.three { top: 9.6rem; }
+.dance .face { position: absolute; left: 0.6rem; right: 0.6rem; top: 0.6rem; height: 3.4rem;
+               background-color: var(--violet); border-radius: 0.6rem; overflow: hidden; }
+.dance .eye { top: 1rem; height: 1.5rem; width: 2.4rem; border-radius: 1.2rem 1.2rem 0.2rem 0.2rem; }
+.dance .eye.left { transform: rotate(-10deg); }
+.dance .eye.right { transform: rotate(10deg); }
+.show { position: absolute; left: 0.6rem; right: 0.6rem; top: 4.6rem; height: 5rem;
+        background-color: #0a1636; border: 0.18rem solid var(--pink); border-radius: 0.5rem;
+        box-shadow: inset 0 0 1.2rem #ff2e8866; overflow: hidden; }
+.bar-of-sound { position: absolute; bottom: 0; width: 1.2rem; border-radius: 0.2rem 0.2rem 0 0;
+                background: linear-gradient(var(--pink), var(--violet)); }
+.bar-of-sound.one { left: 0.65rem; height: 2.2rem; }
+.bar-of-sound.two { left: 2.2rem; height: 3.4rem; }
+.bar-of-sound.three { left: 3.75rem; height: 3rem; }
+.bar-of-sound.four { left: 5.3rem; height: 4.1rem; }
+.bar-of-sound.five { left: 6.85rem; height: 2.6rem; }
+.bar-of-sound.six { left: 8.4rem; height: 3.6rem; }
+.steps { position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; height: 7.2rem;
+         background-color: #1c0f3f; border-radius: 0.5rem; }
+.step { position: absolute; top: 1.2rem; width: 2.5rem; height: 2.6rem; box-sizing: border-box;
+        border: 0.14rem solid #3a2a66; border-radius: 0.4rem; background-color: #120828; }
+.step:nth-child(1) { left: 0.25rem; }
+.step:nth-child(2) { left: 2.95rem; }
+.step:nth-child(3) { left: 5.65rem; }
+.step:nth-child(4) { left: 8.35rem; }
+.step .arrow { position: absolute; left: 0.46rem; top: 0.5rem; width: 1.3rem; height: 1.3rem; }
+/* A lit arrow is large and has a frame of light. */
+.step.lit { top: 0.4rem; height: 4.2rem; border-color: #ffffff; background-color: #3b2080; }
+.step.lit .arrow { left: 0.06rem; top: 0.9rem; width: 2.1rem; height: 2.1rem; }
+/* The beat that plays now. Each arrow has it once in a bar. */
+.now-line { position: absolute; left: 0.3rem; right: 0.3rem; bottom: -0.75rem; height: 0.35rem;
+            border-radius: 0.2rem; background-color: #ffffff; }
+
+/* The oldest machine: a cabinet of dark wood with a round screen. It sleeps, and at half
+ * of its health it wakes up. */
+.machine.oldest { background-color: #3a2114; border-color: #8a5a34; border-radius: 1.6rem 1.6rem 0.6rem 0.6rem;
+                  box-shadow: 0 0 1rem #00000088, inset 0 0 1.2rem #00000088; }
+.oldest .face { position: absolute; left: 1rem; right: 1rem; top: 0.9rem; height: 3.4rem;
+                background-color: #6b4a2a; border-radius: 1.2rem 1.2rem 0.4rem 0.4rem; }
+.oldest .eye { top: 1.7rem; height: 0.3rem; width: 2.6rem; border-radius: 0.2rem;
+               transform: none; }
+.oldest .eye.left { left: 1.5rem; }
+.oldest .eye.right { right: 1.5rem; }
+.pupil { position: absolute; left: 1rem; top: 0.35rem; width: 0.7rem; height: 0.9rem;
+         border-radius: 50%; background-color: #1a0505; }
+.tube { position: absolute; left: 1rem; right: 1rem; top: 4.9rem; height: 7.6rem;
+        background-color: #0d1a14; border: 0.35rem solid #241208; border-radius: 1.8rem; overflow: hidden; }
+.paddle { position: absolute; width: 0.4rem; height: 2rem; background-color: #4f8a68; }
+.paddle.left { left: 0.7rem; top: 1.2rem; }
+.paddle.right { right: 0.7rem; bottom: 1.1rem; }
+.ball { position: absolute; left: 4.4rem; top: 3rem; width: 0.6rem; height: 0.6rem;
+        background-color: #4f8a68; }
+.sleep { position: absolute; right: -2.9rem; top: -0.3rem; font-size: 1.6rem; font-weight: bold;
+         color: #c9b8e0; transform: rotate(12deg); }
+.tooth { position: absolute; width: 1.7rem; height: 1.7rem; background-color: #ffd23f;
+         transform: rotate(45deg); }
+.tooth.high { top: -0.85rem; }
+.tooth.low { bottom: -0.85rem; }
+.tooth.one { left: 0.35rem; }
+.tooth.two { left: 2.8rem; }
+.tooth.three { left: 5.25rem; }
+.tooth.four { left: 7.7rem; }
+.dials { position: absolute; left: 1rem; right: 1rem; bottom: 0.9rem; height: 3.6rem;
+         background-color: #241208; border-radius: 0.4rem; }
+.dial { position: absolute; top: 0.75rem; width: 2rem; height: 2rem; box-sizing: border-box;
+        border-radius: 50%; background-color: #8a5a34; border: 0.25rem solid #c08a55; }
+.dial.left { left: 1rem; }
+.dial.right { right: 1rem; }
+.dials .slit { left: 4rem; right: auto; top: 1.45rem; width: 2.2rem; border-color: #c08a55; }
+.machine.awake { background-color: #5a1208; border-color: #ff5a2e;
+                 box-shadow: 0 0 2.2rem #ff3b1ecc, inset 0 0 1.4rem #ff3b1e88; }
+.awake .face { background-color: #ff9f43; }
+.awake .eye { top: 0.9rem; height: 1.7rem; background-color: #fff3b0;
+              border-radius: 0.2rem 0.2rem 1.2rem 1.2rem; box-shadow: 0 0 0.8rem #fff3b0; }
+.awake .eye.left { transform: rotate(14deg); }
+.awake .eye.right { transform: rotate(-14deg); }
+.awake .tube { background-color: #6b0a0a; border-color: #ff5a2e; box-shadow: inset 0 0 1.6rem #ff3b1e; }
+.awake .dial { background-color: #ff5a2e; border-color: #ffd23f; }
+/* The sign at the moment at which it wakes up. It takes the place of the name, so
+ * that the player sees the face. */
+.wakes { position: absolute; left: 22rem; width: 20rem; top: 0.15rem; text-align: center; z-index: 1;
+         animation: wakes 1.6s forwards; }
+.wakes span { display: inline-block; padding: 0.1rem 1.2rem; border-radius: 0.6rem; font-size: 1.6rem;
+              font-weight: bold; color: #2a0505; background-color: var(--yellow);
+              box-shadow: 0 0 1.6rem #ff5a2e; }
+@keyframes wakes {
+  from { transform: scale(0.6); }
+  15% { transform: scale(1.1); opacity: 1; }
+  25% { transform: scale(1); }
+  80% { opacity: 1; }
+  to { opacity: 0; }
+}

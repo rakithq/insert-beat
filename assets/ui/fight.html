@@ -5,6 +5,7 @@
   <title>Insert Beat</title>
   <link rel="stylesheet" href="common.css">
   <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="machines.css">
   <link rel="stylesheet" href="fight.css">
 </head>
 <body data-on-back="put_down()">
@@ -12,8 +13,8 @@
   <div class="floor"></div>
   <div class="stage" data-model="fight">
 
-    <p class="enemy-name" data-l10n="enemy.claw_machine"></p>
-    <div class="machine" data-class-hits="enemy_hits">
+    <p id="enemy-name" class="enemy-name" data-if="!enemy_wakes" data-l10n="enemy.{{enemy}}"></p>
+    <div class="machine" data-if="enemy == 'claw_machine'" data-class-jumps="machine_jumps">
       <div class="panel"><div class="eye left"></div><div class="eye right"></div></div>
       <div class="glass">
         <div class="toy one"></div><div class="toy two"></div><div class="toy three"></div>
@@ -28,6 +29,37 @@
       </div>
       <div class="controls"><div class="stick"></div><div class="knob"></div><div class="slit"></div></div>
     </div>
+    <div class="machine dance" data-if="enemy == 'dance_machine'" data-class-jumps="machine_jumps">
+      <div class="tower left"><div class="speaker one"></div><div class="speaker two"></div><div class="speaker three"></div></div>
+      <div class="tower right"><div class="speaker one"></div><div class="speaker two"></div><div class="speaker three"></div></div>
+      <div class="face"><div class="eye left"></div><div class="eye right"></div></div>
+      <div class="show">
+        <div class="bar-of-sound one"></div><div class="bar-of-sound two"></div><div class="bar-of-sound three"></div>
+        <div class="bar-of-sound four"></div><div class="bar-of-sound five"></div><div class="bar-of-sound six"></div>
+      </div>
+      <div class="steps">
+        <div id="step-{{arrow.name}}" class="step" data-for="arrow in arrows" data-class-lit="arrow.lit" data-class-dark="!arrow.lit" data-class-now="arrow.now">
+          <div class="arrow {{arrow.name}}"><div class="shaft"></div><div class="tip"></div></div>
+          <div class="now-line" data-if="arrow.now"></div>
+        </div>
+      </div>
+    </div>
+    <div class="machine oldest" data-if="enemy == 'oldest_machine'" data-class-jumps="machine_jumps" data-class-awake="enemy_awake">
+      <div class="face">
+        <div class="eye left"><div class="pupil" data-if="enemy_awake"></div></div>
+        <div class="eye right"><div class="pupil" data-if="enemy_awake"></div></div>
+      </div>
+      <p id="asleep" class="sleep" data-if="!enemy_awake" data-l10n="fight.asleep"></p>
+      <div class="tube">
+        <div class="paddle left" data-if="!enemy_awake"></div><div class="paddle right" data-if="!enemy_awake"></div><div class="ball" data-if="!enemy_awake"></div>
+        <div class="tooth high one" data-if="enemy_awake"></div><div class="tooth high two" data-if="enemy_awake"></div>
+        <div class="tooth high three" data-if="enemy_awake"></div><div class="tooth high four" data-if="enemy_awake"></div>
+        <div class="tooth low one" data-if="enemy_awake"></div><div class="tooth low two" data-if="enemy_awake"></div>
+        <div class="tooth low three" data-if="enemy_awake"></div><div class="tooth low four" data-if="enemy_awake"></div>
+      </div>
+      <div class="dials"><div class="dial left"></div><div class="slit"></div><div class="dial right"></div></div>
+    </div>
+    <p id="wakes" class="wakes" data-if="enemy_wakes"><span data-l10n="fight.wakes"></span></p>
     <div class="numbers at-enemy">
       <div class="number" data-for="hit in hits_on_enemy" data-class-from-bass="hit.from_bass">
         <p id="enemy-hit-{{hit.place}}" data-if="hit.shows && hit.amount > 0">{{text('fight.hit', hit.amount)}}</p>
@@ -35,10 +67,12 @@
       </div>
     </div>
 
-    <div class="beat" data-class-rests="beat_rests">
+    <div class="beat" data-class-rests="beat_rests" data-class-arrows="has_arrows">
       <div class="track"></div>
-      <div id="mark-{{mark.place}}" class="mark" data-for="mark in marks"
-           style="transform: translateX({{mark.x}}rem); opacity: {{mark.opacity}}"></div>
+      <div id="mark-{{mark.place}}" class="mark" data-for="mark in marks" data-class-lit="mark.lit" data-class-dark="!mark.lit"
+           style="transform: translateX({{mark.x}}rem); opacity: {{mark.opacity}}">
+        <div class="arrow {{mark.arrow}}" data-if="has_arrows"><div class="shaft"></div><div class="tip"></div></div>
+      </div>
       <div id="ring" class="ring" style="transform: scale({{ring_size}})">
         <div id="glow" class="glow" style="opacity: {{ring_glow}}"></div></div>
     </div>
@@ -51,10 +85,12 @@
       <p id="enemy-block" class="enemy-block" data-if="enemy_block > 0"><span data-l10n="fight.block"></span>
         <b>{{enemy_block}}</b></p>
       <div class="next" data-class-now="enemy_hits">
-        <p id="next" data-if="next_damage > 0">{{text('fight.next_damage', next_damage)}}</p>
+        <p id="next" data-if="next_damage > 0 && next_hits == 1">{{text('fight.next_damage', next_damage)}}</p>
+        <p id="next-hits" data-if="next_damage > 0 && next_hits > 1">{{text('fight.next_damage_times', next_damage, next_hits)}}</p>
         <p id="next-block" data-if="next_block > 0">{{text('fight.next_block', next_block)}}</p>
         <p id="next-grab" class="more" data-if="next_grab" data-l10n="fight.next_grab"></p>
       </div>
+      <p id="arrows-help" class="arrows-help" data-if="arrows_count" data-l10n="fight.arrows_help"></p>
       <p id="held" class="held" data-for="card in held">
         <span data-l10n="fight.held"></span> <b data-l10n="card.{{card.id}}.name"></b></p>
     </div>
@@ -86,8 +122,8 @@
       </div>
       <div class="numbers at-player">
         <div class="number" data-for="hit in hits_on_player">
-          <p id="player-hit" data-if="hit.shows && hit.amount > 0">{{text('fight.hit', hit.amount)}}</p>
-          <p id="player-blocked" class="blocked" data-if="hit.shows && hit.amount == 0" data-l10n="fight.blocked"></p>
+          <p id="player-hit-{{hit.place}}" data-if="hit.shows && hit.amount > 0">{{text('fight.hit', hit.amount)}}</p>
+          <p id="player-blocked-{{hit.place}}" class="blocked" data-if="hit.shows && hit.amount == 0" data-l10n="fight.blocked"></p>
         </div>
       </div>
       <div class="numbers at-health">

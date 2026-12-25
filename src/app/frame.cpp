@@ -68,6 +68,7 @@ std::unique_ptr<game::Game> create_game(rkui_sdl3_gpu_renderer* renderer, Uint32
         game_options.pack = options.pack;
         game_options.pack_order = options.pack_order;
     }
+    game_options.enemy = options.enemy;
     game_options.log = [](std::string_view problem) { write_log(std::string(problem)); };
     set_up_settings(game_options, options);
     // SDL gives each event a time of this clock.

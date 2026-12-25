@@ -2,6 +2,7 @@
 #pragma once
 
 #include "rules/cards.hpp"
+#include "rules/enemies.hpp"
 #include "rules/fight.hpp"
 
 #include <cstdint>
@@ -26,6 +27,8 @@ struct Options {
     // The cards of the player in each fight. Empty: the pack of a new game.
     std::vector<rules::PackRow> pack;
     rules::PackOrder pack_order = rules::PackOrder::mixed;
+    // The enemy in each fight.
+    rules::Enemy enemy = rules::enemies::claw_machine;
 };
 
 // Reads the arguments after the program name. When they are not valid, gives a

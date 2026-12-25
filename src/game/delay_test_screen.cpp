@@ -60,7 +60,7 @@ DelayTestScreen::DelayTestScreen(rkui_context* ui, Audio& audio, Saved saved, Ch
 void DelayTestScreen::advance(float delta_time) {
     // A long delay also makes a short silence at the start of the test.
     constexpr float short_silence = 2.0F;
-    silent_time_ = audio_->beat_fraction() ? 0.0F : silent_time_ + delta_time;
+    silent_time_ = audio_->beat() ? 0.0F : silent_time_ + delta_time;
     silent_ = silent_time_ > short_silence;
     locked_time_left_ = std::max(locked_time_left_ - delta_time, 0.0F);
     locked_ = locked_time_left_ > 0.0F;

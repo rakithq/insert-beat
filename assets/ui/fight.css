@@ -5,52 +5,6 @@
 .fill { height: 100%; background: linear-gradient(90deg, var(--pink), #ff9f43);
         transition: width 0.3s; }
 
-/* The machine. */
-.enemy-name { position: absolute; left: 20rem; top: 0.7rem; width: 24rem; text-align: center;
-              font-size: 1.4rem; font-weight: bold; text-shadow: 0 0 0.6rem #ff2e88; }
-.machine { position: absolute; left: 25.6rem; top: 3rem; width: 12.8rem; height: 18.6rem;
-           box-sizing: border-box; background-color: #2a1048; border: 0.25rem solid var(--pink);
-           border-radius: 1rem;
-           box-shadow: 0 0 1.6rem #ff2e88aa, inset 0 0 1.2rem #ff2e8855;
-           transition: transform 0.12s; }
-.machine.hits { transform: translateY(1rem) scale(1.05); }
-.panel { position: absolute; left: 0.6rem; right: 0.6rem; top: 0.6rem; height: 3.4rem;
-         background-color: var(--yellow); border-radius: 0.6rem; overflow: hidden; }
-.eye { position: absolute; top: 1.1rem; width: 2.2rem; height: 1.3rem; background-color: #1a0d3d;
-       border-radius: 0.2rem 0.2rem 1.1rem 1.1rem; }
-.eye.left { left: 2.2rem; transform: rotate(14deg); }
-.eye.right { right: 2.2rem; transform: rotate(-14deg); }
-.glass { position: absolute; left: 0.6rem; right: 0.6rem; top: 4.6rem; height: 8.4rem;
-         background-color: #0e3a52; border: 0.18rem solid var(--turquoise); border-radius: 0.5rem;
-         box-shadow: inset 0 0 1.2rem #2ff3e066; overflow: hidden; }
-.toy { position: absolute; width: 2.2rem; height: 2.2rem; border-radius: 50%; }
-.toy.one { left: 0.3rem; bottom: -0.3rem; background-color: var(--pink); }
-.toy.two { left: 2.2rem; bottom: -0.6rem; background-color: var(--yellow); }
-.toy.three { left: 4.2rem; bottom: -0.2rem; background-color: #9b5de5; }
-.toy.four { left: 6.3rem; bottom: -0.5rem; background-color: #ff9f43; }
-.toy.five { left: 8.3rem; bottom: -0.3rem; background-color: var(--turquoise); }
-.claw { position: absolute; left: 3.37rem; top: -3.4rem; width: 4rem; height: 7rem;
-        transition: transform 0.3s; }
-.claw.down { transform: translateY(2rem); }
-.rope { position: absolute; left: 1.85rem; top: 0; width: 0.3rem; height: 4.6rem;
-        background-color: #f4ecff; }
-.hub { position: absolute; left: 1.1rem; top: 4.4rem; width: 1.8rem; height: 0.7rem;
-       background-color: #f4ecff; border-radius: 0.3rem; }
-.finger { position: absolute; top: 4.9rem; width: 0.35rem; height: 1.7rem;
-          background-color: #f4ecff; border-radius: 0.2rem; }
-.finger.left { left: 0.85rem; transform: rotate(24deg); }
-.finger.right { right: 0.85rem; transform: rotate(-24deg); }
-.small-card { position: absolute; left: 1.35rem; top: 5.2rem; width: 1.3rem; height: 1.75rem;
-              background-color: #1c0f3f; border: 0.14rem solid var(--kind); border-radius: 0.2rem; }
-.controls { position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; height: 3.2rem;
-            background-color: #4a1a6b; border-radius: 0.5rem; }
-.stick { position: absolute; left: 2.35rem; top: 1rem; width: 0.4rem; height: 1.8rem;
-         background-color: #c9b8e0; }
-.knob { position: absolute; left: 1.85rem; top: 0.3rem; width: 1.4rem; height: 1.4rem;
-        background-color: #ff3b4e; border-radius: 50%; }
-.slit { position: absolute; right: 1.6rem; top: 1.4rem; width: 2.6rem; height: 0.7rem;
-        background-color: #0d0720; border: 0.1rem solid var(--yellow); border-radius: 0.2rem; }
-
 /* The beat. The marks reach the edge of the ring on the beat. FightScreen has
  * their place, so it knows the size of the ring too. */
 .beat { position: absolute; left: 32rem; top: 22.75rem; width: 0; height: 0; z-index: 1; }
@@ -64,6 +18,11 @@
         background-color: #2a1048; }
 .glow { position: absolute; left: 0; right: 0; top: 0; bottom: 0; border-radius: 50%;
         background-color: #ff4fa3aa; box-shadow: 0 0 1.2rem 0.3rem var(--pink); }
+/* Against the dance machine, each mark is the arrow of its beat. A dark one is small
+ * and has no light. */
+.arrows .mark { left: 0; top: 0; width: 0; height: 0; box-shadow: none; }
+.mark .arrow { position: absolute; left: -0.95rem; top: -0.95rem; width: 1.9rem; height: 1.9rem; }
+.mark.dark .arrow { left: -0.55rem; top: -0.55rem; width: 1.1rem; height: 1.1rem; }
 .beat.rests .ring { border-color: #c9b8e0; opacity: 0.5; }
 
 /* Tells at once if the last card was on the beat. */
@@ -72,7 +31,7 @@
 .verdict span { display: inline-block; padding: 0.15rem 0.9rem; border-radius: 1rem;
                 font-size: 1.25rem; font-weight: bold; color: #140a30;
                 background-color: var(--turquoise); }
-.verdict.missed span { color: var(--text); background-color: #54407a; }
+.verdict.missed span, .verdict.dark_beat span { color: var(--text); background-color: #54407a; }
 .verdict.overdrive span { background-color: var(--yellow); box-shadow: 0 0 1.2rem var(--yellow); }
 
 .enemy-info { position: absolute; left: 40.6rem; top: 5rem; width: 14rem; }
@@ -80,7 +39,7 @@
         background-color: #1c0f3f; font-size: 1.2rem; font-weight: bold; color: var(--yellow); }
 .next.now { background-color: #6b4a00; }
 .next .more { font-size: 0.85rem; font-weight: 500; color: var(--text); }
-.held { margin-top: 0.7rem; }
+.held, .arrows-help { margin-top: 0.7rem; }
 .enemy-block { display: inline-block; margin-bottom: 0.7rem; padding: 0.1rem 0.6rem;
                border: 0.12rem solid var(--turquoise); border-radius: 0.3rem;
                color: var(--turquoise); font-weight: bold; }
@@ -126,7 +85,7 @@
 .at-enemy .number:nth-child(6) { left: -7.5rem; top: 7rem; }
 .at-enemy .number:nth-child(7) { top: -3.5rem; }
 .at-enemy .number:nth-child(8) { left: -7.5rem; top: -3.5rem; }
-.at-health .number:nth-child(2) { left: 4.5rem; }
+.at-player .number:nth-child(2), .at-health .number:nth-child(2) { left: 4.5rem; }
 .number p { font-size: 2.6rem; font-weight: bold; color: #fff3b0; white-space: nowrap;
             text-shadow: 0 0 0.5rem #ff2e88, 0 0 0.2rem #000000; animation: number 0.9s forwards; }
 .number.from-bass p { color: #e4d6ff; text-shadow: 0 0 0.5rem #7a3cff, 0 0 0.2rem #000000; }
